@@ -1,0 +1,16 @@
+{
+  "name": "원터치 원생 관리",
+  "short_name": "원터치",
+  "description": "합기도 학원 원생·수납·출석 관리",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f1e6",
+  "theme_color": "#f6f1e6",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
