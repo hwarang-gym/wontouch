@@ -55,10 +55,6 @@
     content:'';position:absolute;left:0;top:4px;bottom:9px;width:4px;border-radius:3px;
     background:linear-gradient(180deg,var(--seal),#8e2a20);
   }
-  .brand::after{
-    content:'';position:absolute;left:12px;bottom:2px;width:44px;height:2px;border-radius:2px;
-    background:var(--seal);opacity:.5;
-  }
   .brand .pre{
     font-size:19px;color:var(--seal);letter-spacing:.05em;
   }
@@ -863,7 +859,7 @@
 <div class="wrap">
   <header class="top" style="flex-wrap:wrap">
     <div class="headleft" style="flex:1 1 auto">
-      <div class="brand"><span class="pre">원터치</span><span class="main">원생 관리</span><small>SAMPLE</small></div>
+      <div class="brand"><span class="pre">원터치</span><span class="main">원생 관리</span></div>
     </div>
     <div class="headright">
       <div class="today-chip" id="todayChip">—</div>
@@ -1364,99 +1360,10 @@ window.IS_STAFF = !!STAFF_LINK;
 document.addEventListener('contextmenu', e => e.preventDefault());
 /* ── 표본 명단 (한글 파일 올리면 이 자리에 실제 명단이 들어갑니다) ── */
 const DEFAULT_FEE = 0;
-const MEMBERS = [
-  { name:'화랑',  feeDay:5  },
-  { name:'하나', feeDay:1 , since:'2026-12-09' },
-  { name:'둘', feeDay:1 , since:'2026-12-09' },
-  { name:'셋', feeDay:5 , since:'2026-12-09' },
-  { name:'넷', feeDay:10 , since:'2026-12-09' },
-  { name:'다섯', feeDay:10 , since:'2026-12-09' },
-  { name:'여섯', feeDay:15 , since:'2026-12-09' },
-  { name:'일곱', feeDay:20 , since:'2026-12-09' },
-  { name:'여덟', feeDay:25 , since:'2026-12-09' },
-  { name:'아홉', feeDay:25 , since:'2026-12-09' },
-  { name:'열', feeDay:30 , since:'2026-12-09' },
-  { name:'열하나', feeDay:2 , since:'2026-12-09' },
-  { name:'열둘', feeDay:3 , since:'2026-12-09' },
-  { name:'열셋', feeDay:8 , since:'2026-12-09' },
-  { name:'열넷', feeDay:12 , since:'2026-12-09' },
-  { name:'열다섯', feeDay:15 , since:'2026-12-09' },
-  { name:'열여섯', feeDay:18 , since:'2026-12-09' },
-  { name:'열일곱', feeDay:20 , since:'2026-12-09' },
-  { name:'열여덟', feeDay:22 , since:'2026-12-09' },
-  { name:'열아홉', feeDay:28 , since:'2026-12-09' },
-  { name:'스물', feeDay:31 , since:'2026-12-09' },
-  { name:'스물하나', feeDay:21 , since:'2026-12-09' },
-  { name:'스물둘', feeDay:22 , since:'2026-12-09' },
-  { name:'스물셋', feeDay:23 , since:'2026-12-09' },
-  { name:'스물넷', feeDay:24 , since:'2026-12-09' },
-  { name:'스물다섯', feeDay:25 , since:'2026-12-09' },
-  { name:'스물여섯', feeDay:26 , since:'2026-12-09' },
-  { name:'스물일곱', feeDay:27 , since:'2026-12-09' },
-  { name:'스물여덟', feeDay:28 , since:'2026-12-09' },
-  { name:'스물아홉', feeDay:29 , since:'2026-12-09' },
-  { name:'서른', feeDay:30 , since:'2026-12-09' },
-  { name:'서른하나', feeDay:31 , since:'2026-12-09' },
-  { name:'서른둘', feeDay:1 , since:'2026-12-09' },
-  { name:'서른셋', feeDay:2 , since:'2026-12-09' },
-  { name:'서른넷', feeDay:3 , since:'2026-12-09' },
-  { name:'서른다섯', feeDay:4 , since:'2026-12-09' },
-  { name:'서른여섯', feeDay:5 , since:'2026-12-09' },
-  { name:'서른일곱', feeDay:6 , since:'2026-12-09' },
-  { name:'서른여덟', feeDay:7 , since:'2026-12-09' },
-  { name:'서른아홉', feeDay:8 , since:'2026-12-09' },
-  { name:'마흔', feeDay:9 , since:'2026-12-09' },
-  { name:'마흔하나', feeDay:10 , since:'2026-12-09' },
-  { name:'마흔둘', feeDay:11 , since:'2026-12-09' },
-  { name:'마흔셋', feeDay:12 , since:'2026-12-09' },
-  { name:'마흔넷', feeDay:13 , since:'2026-12-09' },
-  { name:'마흔다섯', feeDay:14 , since:'2026-12-09' },
-  { name:'마흔여섯', feeDay:15 , since:'2026-12-09' },
-  { name:'마흔일곱', feeDay:16 , since:'2026-12-09' },
-  { name:'마흔여덟', feeDay:17 , since:'2026-12-09' },
-  { name:'마흔아홉', feeDay:18 , since:'2026-12-09' },
-  { name:'쉰', feeDay:19 , since:'2026-12-09' },
-  { name:'쉰하나', feeDay:20 , since:'2026-12-09' },
-  { name:'쉰둘', feeDay:21 , since:'2026-12-09' },
-  { name:'쉰셋', feeDay:22 , since:'2026-12-09' },
-  { name:'쉰넷', feeDay:23 , since:'2026-12-09' },
-  { name:'쉰다섯', feeDay:24 , since:'2026-12-09' },
-  { name:'쉰여섯', feeDay:25 , since:'2026-12-09' },
-  { name:'쉰일곱', feeDay:26 , since:'2026-12-09' },
-  { name:'쉰여덟', feeDay:27 , since:'2026-12-09' },
-  { name:'쉰아홉', feeDay:28 , since:'2026-12-09' },
-  { name:'예순', feeDay:29 , since:'2026-12-09' },
-  { name:'예순하나', feeDay:30 , since:'2026-12-09' },
-  { name:'예순둘', feeDay:31 , since:'2026-12-09' },
-  { name:'예순셋', feeDay:1 , since:'2026-12-09' },
-  { name:'예순넷', feeDay:2 , since:'2026-12-09' },
-  { name:'예순다섯', feeDay:3 , since:'2026-12-09' },
-  { name:'예순여섯', feeDay:4 , since:'2026-12-09' },
-  { name:'예순일곱', feeDay:5 , since:'2026-12-09' },
-  { name:'예순여덟', feeDay:6 , since:'2026-12-09' },
-  { name:'예순아홉', feeDay:7 , since:'2026-12-09' },
-  { name:'일흔', feeDay:8 , since:'2026-12-09' },
-  { name:'일흔하나', feeDay:9 , since:'2026-12-09' },
-  { name:'일흔둘', feeDay:10 , since:'2026-12-09' },
-  { name:'일흔셋', feeDay:11 , since:'2026-12-09' },
-  { name:'일흔넷', feeDay:12 , since:'2026-12-09' },
-  { name:'일흔다섯', feeDay:13 , since:'2026-12-09' },
-  { name:'일흔여섯', feeDay:14 , since:'2026-12-09' },
-  { name:'일흔일곱', feeDay:15 , since:'2026-12-09' },
-  { name:'일흔여덟', feeDay:16 , since:'2026-12-09' },
-  { name:'일흔아홉', feeDay:17 , since:'2026-12-09' },
-  { name:'여든', feeDay:18 , since:'2026-12-09' }
-];
+const MEMBERS = [];
 
 /* 샘플 출석 기록 (지난 날짜 연습용) */
-const DEMO = {
-  '2026-12-01': {'하나':1,'셋':1,'넷':2,'여섯':2,'화랑':1,'열':3},
-  '2026-12-02': {'둘':1,'다섯':2,'일곱':3,'아홉':4},
-  '2026-12-03': {'하나':1,'화랑':2,'넷':3,'일곱':3,'여덟':5},
-  '2026-12-04': {'셋':2,'다섯':2,'여섯':3,'일곱':4,'열':4,'둘':1},
-  '2026-12-05': {'하나':1,'둘':1,'화랑':2,'넷':2,'아홉':3},
-  '2026-12-08': {'하나':1,'셋':2,'다섯':3,'여섯':3,'여덟':4,'열':5,'화랑':1}
-};
+const DEMO = {};
 
 /* 시간표 (1~6부) */
 const PARTS = [
@@ -3993,22 +3900,7 @@ document.getElementById('infoOverlay').addEventListener('click', e => {
 
 purgeLeft();
 
-(function seedSample(){
-  if(LS.getItem('seed_sample_v1')) return;
-  const partMap = [1,1,1,1,2,2,2,2,3,3,3];
-  for(let back=2; back>=0; back--){
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate()-back);
-    const ds = ymd(d);
-    const total = back===0 ? 11 : (back===1 ? 9 : 8);
-    allMembers().slice(0, total).forEach((m,i)=>{
-      if(LS.getItem(keyAtt(m.name, ds))) return;
-      LS.setItem(keyAtt(m.name, ds), String(partMap[i] || 1));
-    });
-  }
-  const mkey = ym(now);
-  if(!LS.getItem(keyPay('하나', mkey))) LS.setItem(keyPay('하나', mkey), 'paid');
-  LS.setItem('seed_sample_v1', '1');
-})();
+/* 샘플 자동 입력 없음 */
 
 renderFee();
 renderAtt();
