@@ -368,20 +368,24 @@
     flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;
   }
   .board .line.memrow .mini{
-    width:52px;padding:5px 1px;font-size:11.5px;text-align:center;letter-spacing:-.5px;
+    width:31px;padding:5px 1px;font-size:11px;text-align:center;letter-spacing:-.5px;
   }
-  .board .line.memrow .mini.memsms{width:34px}
-  .board .line.memrow .mini.mematt{width:34px}
+  .board .line.memrow .mini.mempin{width:34px;color:var(--ink);letter-spacing:-.2px}
+  .board .line.memrow .mini.memsms{width:30px}
+  .board .line.memrow .mini.mematt{width:30px}
   .board .line.memrow .mini.memamt{
-    width:56px;font-size:11.5px;letter-spacing:-.6px;white-space:nowrap;padding:5px 1px;
+    width:52px;font-size:11px;letter-spacing:-.6px;white-space:nowrap;padding:5px 1px;
   }
-  .board .line.memrow .mini.memfee{width:34px;white-space:nowrap;padding:5px 1px;font-size:11.5px;letter-spacing:-.4px}
+  .board .line.memrow .mini.memfee{
+    width:31px;white-space:nowrap;padding:5px 1px;font-size:11px;letter-spacing:-.4px;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  }
   .board .line.memrow .rk{
     font-size:11px;font-weight:800;color:var(--done);margin-left:3px;
     white-space:nowrap;letter-spacing:-.4px;
   }
-  .board .line.memrow .mini.mempause{width:34px}
-  .board .line.memrow .mini.memleave{width:34px}
+  .board .line.memrow .mini.mempause{width:30px}
+  .board .line.memrow .mini.memleave{width:30px}
   .mini.danger{border-color:var(--seal);color:var(--seal)}
   /* 퇴관 명단: 이름·날짜·버튼이 좁은 화면에서도 겹치지 않게 */
   .board .line.lrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -3013,7 +3017,9 @@ function renderMembers(){
   }
   box.innerHTML = `<h3>${q ? '검색 결과' : '현재 관원 명단'}</h3>` + act.map(m => {
     const hasP = !!(LS.getItem(keyPhone(m.name)) || '').replace(/[^0-9]/g,'');
+    const pin = pinOf(m.name);
     return `<div class="line memrow" data-name="${m.name}"><span class="names">${m.name}${isPaused(m.name) ? ' <span class="pz">휴원</span>' : ''}<span class="rk">${rankOf(m.name)}</span></span>
+      <button class="mini mempin" data-pin="${m.name}">${pin || '-'}</button>
       <button class="mini smsbtn memsms${hasP ? '' : ' nop'}" data-sms="${m.name}">문자</button>
       <button class="mini mematt" data-mem="${m.name}">출석</button>
       <button class="mini memamt" data-amt="${m.name}">${feeAmtLabel(m.name)}</button>
@@ -3023,6 +3029,12 @@ function renderMembers(){
         : `<button class="mini pause mempause" data-pause="${m.name}">휴원</button>`}
       <button class="mini memleave" data-leave="${m.name}">퇴관</button></div>`;
   }).join('');
+  box.querySelectorAll('[data-pin]').forEach(b=>{
+    b.onclick = () => {
+      const p = pinOf(b.dataset.pin);
+      showToast(p ? `${b.dataset.pin} 출석번호 ${p}` : `${b.dataset.pin} 출석번호 미설정`);
+    };
+  });
   box.querySelectorAll('[data-sms]').forEach(b=>{
     b.onclick = () => openSms(b.dataset.sms);
   });
@@ -3030,7 +3042,29 @@ function renderMembers(){
     b.onclick = () => openMemberSheet(b.dataset.mem);
   });
   box.querySelectorAll('[data-fee]').forEach(b=>{
-    b.onclick = () => openFeeSheet(b.dataset.fee);
+    let timer = null, longFired = false, sx = 0, sy = 0;
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('pointerdown', e => {
+      longFired = false;
+      sx = e.clientX; sy = e.clientY;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        longFired = true;
+        openFeeHistorySheet(b.dataset.fee);
+      }, 500);
+    });
+    b.addEventListener('pointermove', e => {
+      if(timer && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)){
+        clearTimeout(timer); timer = null;
+      }
+    });
+    ['pointerup','pointercancel','pointerleave'].forEach(ev =>
+      b.addEventListener(ev, () => { clearTimeout(timer); timer = null; }));
+    b.onclick = e => {
+      if(longFired){ e.preventDefault(); longFired = false; return; }
+      openFeeSheet(b.dataset.fee);
+    };
   });
   box.querySelectorAll('[data-amt]').forEach(b=>{
     b.onclick = () => openAmtSheet(b.dataset.amt);
@@ -3713,6 +3747,46 @@ function renderFeeSheet(){
       renderFee();
     };
   });
+  attachX('feeSheet', closeFeeSheet);
+}
+
+function openFeeHistorySheet(name){
+  feeName = name;
+  document.getElementById('feeOverlay').classList.add('on');
+  const box = document.getElementById('feeSheet');
+  const now = new Date();
+  let paidCnt = 0;
+  let rows = '';
+  for(let i = 0; i < 12; i++){
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const y = d.getFullYear();
+    const m = d.getMonth() + 1;
+    const mkey = `${y}-${pad(m)}`;
+    const paid = LS.getItem(keyPay(name, mkey)) === 'paid';
+    const on = LS.getItem(keyPayOn(name, mkey)) || '';
+    const meth = payMethodLabel(name, mkey);
+    const methTxt = meth && meth !== '결제수단' ? `(${meth})` : '';
+    if(paid) paidCnt++;
+    let statusHtml = '';
+    if(paid){
+      let dateTxt = '결제 완료';
+      if(/^\d{4}-\d{2}-\d{2}$/.test(on)){
+        dateTxt = `${Number(on.slice(5,7))}월 ${Number(on.slice(8,10))}일 결제`;
+      }
+      statusHtml = `<span style="color:var(--done);font-weight:800">${dateTxt}${esc(methTxt)}</span>`;
+    } else {
+      statusHtml = `<span style="color:var(--ink-2)">미납</span>`;
+    }
+    rows += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);font-size:14.5px">` +
+      `<span style="font-weight:700;color:var(--ink)">${String(y).slice(2)}년 ${m}월분</span>` +
+      `<span>${statusHtml}</span></div>`;
+  }
+  box.innerHTML =
+    `<div class="head"><h3>${esc(name)} · 최근 1년 회비 결제일</h3></div>
+     <div style="display:flex;justify-content:flex-end;align-items:center;padding:2px 4px 8px;font-size:13px;color:var(--ink-2)">
+       <span>결제 <b style="color:var(--done)">${paidCnt}</b> / 12개월</span>
+     </div>
+     <div style="max-height:55vh;overflow-y:auto;border-top:1px solid var(--line)">${rows}</div>`;
   attachX('feeSheet', closeFeeSheet);
 }
 
