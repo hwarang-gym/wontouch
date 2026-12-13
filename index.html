@@ -2023,16 +2023,30 @@ function renderFee(){
   document.getElementById('statUnpaid').textContent = unpaid + '명';
   document.getElementById('statPaid').textContent = paid + '명';
 
-  /* 1일부터 오늘까지 실제로 들어온 수납 합계 */
+  /* 1일부터 말일까지 실제로 들어온 수납 합계 (밀린 회비 포함, 납부일 기준) */
+  const monthStart = `${mkey}-01`;
   const monthEnd = `${mkey}-${pad(days)}`;
+  const activeSet = new Set(activeMembers().map(m => m.name));
   let sum = 0;
-  activeMembers().forEach(m=>{
-    if(LS.getItem(keyPay(m.name, mkey)) !== 'paid') return;
-    const on = LS.getItem(keyPayOn(m.name, mkey)) ||
-      `${mkey}-${pad(Math.min(feeDayOf(m.name), days))}`;
-    if(on < `${mkey}-01` || on > monthEnd) return;
-    sum += monthAmtOf(m.name, mkey);
-  });
+  for(let i = 0; i < LS.length; i++){
+    const k = LS.key(i);
+    if(!k || !k.startsWith('pay|')) continue;
+    if(LS.getItem(k) !== 'paid') continue;
+    const parts = k.split('|');
+    if(parts.length < 3) continue;
+    const feeMkey = parts[parts.length - 1];
+    const name = parts.slice(1, -1).join('|');
+    if(!activeSet.has(name)) continue;
+    let on = LS.getItem(keyPayOn(name, feeMkey));
+    if(!on){
+      const fy = Number(feeMkey.slice(0,4)), fm = Number(feeMkey.slice(5,7)) - 1;
+      const fdays = lastDay(fy, fm);
+      on = `${feeMkey}-${pad(Math.min(feeDayOf(name), fdays))}`;
+    }
+    if(on >= monthStart && on <= monthEnd){
+      sum += monthAmtOf(name, feeMkey);
+    }
+  }
   document.getElementById('statSum').textContent = sum.toLocaleString('ko-KR') + '원';
 }
 /* ── 이번 달 미납 명단 ── */
