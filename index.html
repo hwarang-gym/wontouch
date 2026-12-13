@@ -1862,6 +1862,8 @@ let methTarget = '';
 function openMethodSheet(name){
   methTarget = name;
   const isPaid = LS.getItem(keyPay(name, fdKey)) === 'paid';
+  const savedPayOn = LS.getItem(keyPayOn(name, fdKey)) || '';
+  let countInMonth = isPaid && savedPayOn.startsWith(fdKey) && fdKey !== ym(now);
   let picked = isPaid ? payMethodOf(name, fdKey).slice() : [];
   const box = document.getElementById('methSheet');
   box.innerHTML =
@@ -1880,6 +1882,9 @@ function openMethodSheet(name){
         </button>`
      ).join('') +
      `</div>
+     <button class="methrow ${countInMonth ? 'on' : ''}" id="inMonthBtn" style="margin-top:6px;width:100%">
+       <span>이달수입으로합산</span><span class="tick">${countInMonth ? '✓' : ''}</span>
+     </button>
      <button class="methrow clear" data-clear="1">미납으로 되돌리기</button>
      <button class="savebtn" id="methSave">저장</button>`;
   document.getElementById('methOverlay').classList.add('on');
@@ -1914,6 +1919,14 @@ function openMethodSheet(name){
       }
     });
   }
+  const inMonthBtn = document.getElementById('inMonthBtn');
+  if(inMonthBtn){
+    inMonthBtn.onclick = () => {
+      countInMonth = !countInMonth;
+      inMonthBtn.classList.toggle('on', countInMonth);
+      inMonthBtn.querySelector('.tick').textContent = countInMonth ? '✓' : '';
+    };
+  }
   document.getElementById('methSave').onclick = () => {
     if(!picked.length){
       LS.removeItem(keyPay(methTarget, fdKey));
@@ -1922,7 +1935,7 @@ function openMethodSheet(name){
       LS.removeItem(keyAmtM(methTarget, fdKey));
     } else {
       LS.setItem(keyPay(methTarget, fdKey), 'paid');
-      if(!LS.getItem(keyPayOn(methTarget, fdKey))) LS.setItem(keyPayOn(methTarget, fdKey), TODAY);
+      LS.setItem(keyPayOn(methTarget, fdKey), countInMonth ? `${fdKey}-${pad(fdDay)}` : TODAY);
       if(!LS.getItem(keyAmtM(methTarget, fdKey))){
         const curAmt = feeAmtOf(methTarget);
         if(curAmt) LS.setItem(keyAmtM(methTarget, fdKey), String(curAmt));
