@@ -893,7 +893,7 @@
       <div class="stat good"><div class="k">납부 완료</div><div class="v" id="statPaid">0</div></div>
       <div class="stat sum"><div class="k">수납 합계</div><div class="v amt" id="statSum">0원</div></div>
     </div>
-    <p class="hint">달력에서 해당 날짜 숫자를 누르면 그날 수납 명단이 나옵니다.<br><span class="h-red">미납</span>/<span class="h-green">납부 완료</span> 칸을 <span class="h-blue">길게 누르면</span> 해당 인원을 볼 수 있습니다.</p>
+    <p class="hint">달력에서 해당 날짜 숫자를 누르면 그날 수납 명단이 나옵니다.<br><span class="h-red">미납</span>/<span class="h-green">납부 완료</span>/<span class="h-blue">수납 합계</span> 칸을 <span class="h-blue">길게 누르면</span> 해당 인원과 내역을 볼 수 있습니다.</p>
   </section>
 
   <!-- 출석 -->
@@ -1917,10 +1917,16 @@ function openMethodSheet(name){
   document.getElementById('methSave').onclick = () => {
     if(!picked.length){
       LS.removeItem(keyPay(methTarget, fdKey));
+      LS.removeItem(keyPayOn(methTarget, fdKey));
       LS.removeItem(keyMethod(methTarget, fdKey));
+      LS.removeItem(keyAmtM(methTarget, fdKey));
     } else {
       LS.setItem(keyPay(methTarget, fdKey), 'paid');
       if(!LS.getItem(keyPayOn(methTarget, fdKey))) LS.setItem(keyPayOn(methTarget, fdKey), TODAY);
+      if(!LS.getItem(keyAmtM(methTarget, fdKey))){
+        const curAmt = feeAmtOf(methTarget);
+        if(curAmt) LS.setItem(keyAmtM(methTarget, fdKey), String(curAmt));
+      }
       LS.setItem(keyMethod(methTarget, fdKey), picked.join(','));
       if(picked.includes('etc')){
         const v = (document.getElementById('etcInput')?.value || '').trim();
@@ -1935,8 +1941,10 @@ function openMethodSheet(name){
   };
   box.querySelector('[data-clear]').onclick = () => {
     LS.removeItem(keyPay(methTarget, fdKey));
+    LS.removeItem(keyPayOn(methTarget, fdKey));
     LS.removeItem(keyMethod(methTarget, fdKey));
     LS.removeItem(keyEtc(methTarget, fdKey));
+    LS.removeItem(keyAmtM(methTarget, fdKey));
     closeMethodSheet();
     renderFeeDay(); renderFee();
   };
@@ -2056,6 +2064,55 @@ function renderUnpaid(mode){
   mode = mode || 'unpaid';
   const days = lastDay(curY, curM);
   const mkey = `${curY}-${pad(curM+1)}`;
+  const box = document.getElementById('unpaidSheet');
+  if(mode === 'sum'){
+    const monthStart = `${mkey}-01`;
+    const monthEnd = `${mkey}-${pad(days)}`;
+    const activeSet = new Set(activeMembers().map(m => m.name));
+    const rows = [];
+    for(let i = 0; i < LS.length; i++){
+      const k = LS.key(i);
+      if(!k || !k.startsWith('pay|')) continue;
+      if(LS.getItem(k) !== 'paid') continue;
+      const parts = k.split('|');
+      if(parts.length < 3) continue;
+      const feeMkey = parts[parts.length - 1];
+      const name = parts.slice(1, -1).join('|');
+      if(!activeSet.has(name)) continue;
+      const fy = Number(feeMkey.slice(0,4)), fm = Number(feeMkey.slice(5,7)) - 1;
+      const fdays = lastDay(fy, fm);
+      const dueDay = Math.min(feeDayOf(name), fdays);
+      let on = LS.getItem(keyPayOn(name, feeMkey));
+      if(!on) on = `${feeMkey}-${pad(dueDay)}`;
+      if(on < monthStart || on > monthEnd) continue;
+      const meth = payMethodLabel(name, feeMkey);
+      rows.push({
+        name,
+        feeMkey,
+        dueDay,
+        dkey: `${feeMkey}-${pad(dueDay)}`,
+        on,
+        meth: meth && meth !== '결제수단' ? meth : '',
+        amt: monthAmtOf(name, feeMkey)
+      });
+    }
+    rows.sort((a,b) => a.dkey.localeCompare(b.dkey) || a.name.localeCompare(b.name,'ko'));
+    const total = rows.reduce((a,r) => a + r.amt, 0);
+    box.innerHTML =
+      `<div class="head"><h3>${curY}년 ${curM+1}월 수납 합계 ${rows.length}건</h3></div>` +
+      `<p class="methhint">실제 납부일 기준 합계 ${total.toLocaleString('ko-KR')}원</p>` +
+      `<div class="methlist">` +
+      (rows.length ? rows.map(r => {
+        const feeLabel = `${Number(r.feeMkey.slice(5,7))}월 ${r.dueDay}일분`;
+        return `<div class="uline hasmeth" style="display:flex;align-items:center;gap:6px"><span class="names" style="flex:0 0 60px;line-height:1.25"><span style="display:block;font-size:11px;font-weight:700;color:var(--ink-2)">${feeLabel}</span>${esc(r.name)}</span>` +
+          `<span class="when" style="flex:0 0 auto;white-space:nowrap">${Number(r.on.slice(5,7))}/${Number(r.on.slice(8,10))} 납부</span>` +
+          `<span class="meth" style="flex:0 0 auto;margin-right:auto;white-space:nowrap">${esc(r.meth || '-')}</span>` +
+          `<span class="money" style="flex:0 0 auto;white-space:nowrap">${r.amt.toLocaleString('ko-KR')}원</span></div>`;
+      }).join('') : `<div class="empty">이번 달 수납 내역이 없습니다.</div>`) +
+      `</div>`;
+    attachX('unpaidSheet', closeUnpaid);
+    return;
+  }
   const isPaidOf = m => LS.getItem(keyPay(m.name, mkey)) === 'paid';
   let rows = activeMembers()
     .filter(m => mode === 'paid' ? isPaidOf(m) : !isPaidOf(m))
@@ -2070,7 +2127,6 @@ function renderUnpaid(mode){
   }
   rows = rows.sort((a,b) => a.dkey.localeCompare(b.dkey) || a.name.localeCompare(b.name,'ko'));
   const total = rows.reduce((a,r)=>a+r.amt,0);
-  const box = document.getElementById('unpaidSheet');
   const title = mode === 'paid'
     ? `${curY}년 ${curM+1}월 납부 완료 ${rows.length}명`
     : `${curY}년 ${curM+1}월 미납 ${rows.length}명`;
@@ -2121,7 +2177,7 @@ document.getElementById('unpaidOverlay').addEventListener('click', e => {
   if(e.target.id === 'unpaidOverlay') closeUnpaid();
 });
 (function bindStatHold(){
-  [['statUnpaid','unpaid'], ['statPaid','paid']].forEach(([id, mode]) => {
+  [['statUnpaid','unpaid'], ['statPaid','paid'], ['statSum','sum']].forEach(([id, mode]) => {
     const el = document.getElementById(id).parentNode;
     let t = null;
     el.style.cursor = 'pointer';
