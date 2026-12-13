@@ -1882,10 +1882,12 @@ function openMethodSheet(name){
         </button>`
      ).join('') +
      `</div>
-     <button class="methrow ${countInMonth ? 'on' : ''}" id="inMonthBtn" style="margin-top:6px;width:100%">
-       <span>이달수입으로합산</span><span class="tick">${countInMonth ? '✓' : ''}</span>
-     </button>
-     <button class="methrow clear" data-clear="1">미납으로 되돌리기</button>
+     <div style="display:flex;gap:6px;align-items:stretch;margin-top:8px">
+       <button class="methrow clear" data-clear="1" style="margin:0;flex:0 0 auto;padding:11px 10px;font-size:14px;white-space:nowrap">미납으로 되돌리기</button>
+       <button class="methrow ${countInMonth ? 'on' : ''}" id="inMonthBtn" style="margin:0;flex:1 1 0;min-width:0;padding:11px 10px;font-size:14px;justify-content:space-between;white-space:nowrap">
+         <span>이달수입으로합산</span><span class="tick">${countInMonth ? '✓' : ''}</span>
+       </button>
+     </div>
      <button class="savebtn" id="methSave">저장</button>`;
   document.getElementById('methOverlay').classList.add('on');
   attachX('methSheet', closeMethodSheet);
