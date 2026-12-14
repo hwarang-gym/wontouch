@@ -553,7 +553,6 @@
   #printSheet tr.paid td{background:#f4f4f4}
   #printSheet .ps-sum{font-size:12px;margin:6px 0 0}
   @media print{
-    @page{size:A4 landscape;margin:12mm}
     #printSheet .ps-page + .ps-page{page-break-before:always;break-before:page}
     #printSheet .ps-page{page-break-inside:avoid;break-inside:avoid}
     #printSheet .ps-page .ps-head{margin-bottom:4mm}
@@ -1823,8 +1822,17 @@ function closePrintPreview(){
 }
 document.getElementById('ppClose').onclick = closePrintPreview;
 document.getElementById('ppPrint').onclick = () => {
+  const tab = currentTab();
+  const isLandscape = (tab === 'att' && attView === 'simple');
+  let st = document.getElementById('printOrientStyle');
+  if(!st){
+    st = document.createElement('style');
+    st.id = 'printOrientStyle';
+    document.head.appendChild(st);
+  }
+  st.textContent = `@media print{ @page{ size:${isLandscape ? 'A4 landscape' : 'A4 portrait'}; margin:12mm } }`;
   const sheet = document.getElementById('printSheet');
-  sheet.innerHTML = buildPrintHTML(currentTab());
+  sheet.innerHTML = buildPrintHTML(tab);
   document.getElementById('ppOverlay').classList.add('printing');
   setTimeout(() => { window.print(); }, 60);
 };
