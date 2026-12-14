@@ -1455,6 +1455,7 @@ const keyPayOn = (name, mkey) => `payon|${name}|${mkey}`;
 
 function feeDayOf(name){
   const v = LS.getItem(keyFeeD(name));
+  if(v === 'none') return 0;
   if(v) return Number(v);
   const m = allMembers().find(x => x.name === name);
   return m ? m.feeDay : 1;
@@ -1581,10 +1582,12 @@ function addCalendarDays(year, month1, day, n){
   return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
 }
 function dueDayInMonth(name, y, m0){
+  const fd = feeDayOf(name);
+  if(!fd) return null;
   const fs = LS.getItem(keyFeeStart(name));
   const mk = `${y}-${pad(m0 + 1)}`;
   if(fs && mk < fs) return null;
-  return Math.min(feeDayOf(name), lastDay(y, m0));
+  return Math.min(fd, lastDay(y, m0));
 }
 /* 휴원을 풀면 쉰 기간만큼 회비일이 뒤로 밀립니다 (4일 이하=평일수, 5평일/1주 이상=7일 단위, 달이 넘어가도 이어짐) */
 function resumeMember(name){
@@ -1592,7 +1595,7 @@ function resumeMember(name){
   if(pd){
     const todayStr = ymd(new Date());
     const days = calcShiftDays(pd, todayStr);
-    if(days > 0){
+    if(days > 0 && feeDayOf(name)){
       let baseY = Number(pd.slice(0, 4)), baseM = Number(pd.slice(5, 7));
       const fs = LS.getItem(keyFeeStart(name));
       const pdMk = `${baseY}-${pad(baseM)}`;
@@ -1703,7 +1706,7 @@ function buildPrintMembers(){
   const rows = all.map(m =>
     `<tr><td>${m.name}${isPaused(m.name) ? ' (휴원)' : ''}</td>
       <td>${rankOf(m.name)}</td>
-      <td class="num">${feeDayOf(m.name)}일</td>
+      <td class="num">${feeDayOf(m.name) ? feeDayOf(m.name) + '일' : '-'}</td>
       <td class="num">${monthAmtLabel(m.name, `${curY}-${pad(curM+1)}`)}</td></tr>`).join('');
   return psHead('원터치 원생 관리 · 관원 명단',
       `${curY}년 ${curM+1}월 기준 · 총 ${all.length}명 · 인쇄 ${printDayLabel()}`) +
@@ -3180,7 +3183,7 @@ function renderMembers(){
       <button class="mini smsbtn memsms${hasP ? '' : ' nop'}" data-sms="${m.name}">문자</button>
       <button class="mini mematt" data-mem="${m.name}">출석</button>
       <button class="mini memamt" data-amt="${m.name}">${feeAmtLabel(m.name)}</button>
-      <button class="mini memfee" data-fee="${m.name}">${feeDayOf(m.name)}일</button>
+      <button class="mini memfee" data-fee="${m.name}">${feeDayOf(m.name) ? feeDayOf(m.name) + '일' : '-'}</button>
       ${paused
         ? `<button class="mini ${locked ? 'lock' : 'back'} mempause" data-back="${m.name}">복귀${locked ? '<span class="lock-badge">🔒</span>' : ''}</button>`
         : `<button class="mini pause mempause" data-pause="${m.name}">휴원</button>`}
@@ -3382,7 +3385,7 @@ function openEditSheet(name){
        <div class="regrow"><span class="lab">회비</span>
          <input class="reginput" id="edAmt" inputmode="numeric" value="${feeAmtOf(name).toLocaleString('ko-KR')}"></div>
        <div class="regrow"><span class="lab">회비일</span>
-         <input class="reginput" id="edFee" inputmode="numeric" value="${feeDayOf(name)}"></div>
+         <input class="reginput" id="edFee" inputmode="numeric" placeholder="비워두면 없음" value="${feeDayOf(name) || ''}"></div>
        ${[1,2,3,4,5].map(d => `<div class="certblock">
          <div class="certhead">${d}단</div>
          <div class="regrow"><span class="lab certlab">합기도</span>
@@ -3433,8 +3436,9 @@ function saveEdit(oldName){
   const regDate = (dayEl.value || sinceOf(oldName) || ymd(new Date())).slice(0,10);
   const amt = Number(document.getElementById('edAmt').value.replace(/[^0-9]/g,'')) || 0;
   const fdEl = document.getElementById('edFee');
-  const fdRaw = Number(fdEl.value.replace(/[^0-9]/g,''));
-  if(!fdRaw || fdRaw < 1 || fdRaw > 31){ show('회비일은 1일부터 31일 사이로 적어 주세요.'); fdEl.focus(); return; }
+  const rawFeeStr = (fdEl.value || '').trim();
+  const fdRaw = rawFeeStr ? Number(rawFeeStr.replace(/[^0-9]/g,'')) : 0;
+  if(rawFeeStr && (!fdRaw || fdRaw < 1 || fdRaw > 31)){ show('회비일은 1일부터 31일 사이로 적어 주세요.'); fdEl.focus(); return; }
 
   if(newName !== oldName) renameKeys(oldName, newName);
   LS.setItem(keyNew(newName), regDate);
@@ -3478,7 +3482,8 @@ function saveEdit(oldName){
   }
   if(amt) LS.setItem(keyAmt(newName), String(amt));
   else LS.removeItem(keyAmt(newName));
-  LS.setItem(keyFeeD(newName), String(fdRaw));
+  if(fdRaw) LS.setItem(keyFeeD(newName), String(fdRaw));
+  else LS.setItem(keyFeeD(newName), 'none');
   LS.removeItem(keyFeeStart(newName));
   closeEdit();
   showToast('저장되었습니다');
@@ -3982,6 +3987,7 @@ function renderFeeSheet(){
   box.innerHTML =
     `<div class="head"><h3>${feeName} · 회비일</h3></div>
      <div class="dgrid">${cells}</div>
+     <button class="closebtn" data-d="none" style="margin-top:10px;width:100%">회비일 비우기 (없음)</button>
      `;
   box.querySelectorAll('[data-d]').forEach(b=>{
     b.onclick = () => {
@@ -4205,7 +4211,7 @@ function openInfoSheet(name){
        <div class="regrow"><span class="lab">회비</span>
          <div class="reginput ro">${feeAmtLabel(name)}</div></div>
        <div class="regrow"><span class="lab">회비일</span>
-         <div class="reginput ro">매달 ${feeDayOf(name)}일</div></div>
+         <div class="reginput ro">${feeDayOf(name) ? '매달 ' + feeDayOf(name) + '일' : '—'}</div></div>
        <div class="regrow"><span class="lab">퇴관일</span>
          <div class="reginput ro">${lv ? lv.replace(/-/g,'.') : '—'}</div></div>
        ${certs}
@@ -4320,7 +4326,7 @@ paintCode();
       curRows.push([
         idx + 1, m.name, birth, age === null ? '' : age, phone,
         LS.getItem(keyAddr(m.name)) || '', LS.getItem(keyAddr2(m.name)) || '',
-        rankOf(m.name), sinceOf(m.name) || '', feeDayOf(m.name), feeAmtOf(m.name) || '',
+        rankOf(m.name), sinceOf(m.name) || '', feeDayOf(m.name) || '', feeAmtOf(m.name) || '',
         pDate ? '휴원' : '', pDate, ...certCols(m.name)
       ]);
     });
@@ -4341,7 +4347,7 @@ paintCode();
         idx + 1, isHidden(m.name) ? '숨김' : '퇴관', m.name, LS.getItem(keyLeft(m.name)) || '',
         birth, age === null ? '' : age, phone,
         LS.getItem(keyAddr(m.name)) || '', LS.getItem(keyAddr2(m.name)) || '',
-        rankOf(m.name), sinceOf(m.name) || '', feeDayOf(m.name), feeAmtOf(m.name) || '',
+        rankOf(m.name), sinceOf(m.name) || '', feeDayOf(m.name) || '', feeAmtOf(m.name) || '',
         ...certCols(m.name)
       ]);
     });
@@ -4370,7 +4376,7 @@ paintCode();
       const amt = monthAmtOf(r.name, r.mkey);
       const numAmt = Number(amt) || 0;
       const mLabel = payMethodLabel(r.name, r.mkey);
-      payRows.push([r.mkey, r.name, st, '납부완료', on, amt || '', mLabel === '✓' ? '' : mLabel, feeDayOf(r.name)]);
+      payRows.push([r.mkey, r.name, st, '납부완료', on, amt || '', mLabel === '✓' ? '' : mLabel, feeDayOf(r.name) || '']);
       if(!monthSum[r.mkey]) monthSum[r.mkey] = { count: 0, total: 0 };
       monthSum[r.mkey].count += 1;
       monthSum[r.mkey].total += numAmt;
