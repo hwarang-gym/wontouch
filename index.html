@@ -3493,6 +3493,8 @@ function openReg(){
      <div class="regwrap">
        <div class="regrow"><span class="lab">이름</span>
          <input class="reginput" id="regName" placeholder="이름" autocomplete="off"></div>
+       <div class="regrow"><span class="lab">생년월일</span>
+         <input class="reginput" id="regBirth" type="text" inputmode="numeric" placeholder="예: 2016-05-03" autocomplete="off"></div>
        <div class="regrow"><span class="lab">연락처</span>
          <input class="reginput" id="regPhone" type="tel" inputmode="tel" placeholder="010-1234-5678" autocomplete="off"></div>
        <div class="regrow"><span class="lab">주소</span>
@@ -3545,6 +3547,18 @@ function saveReg(){
   const day = Math.min(31, Math.max(1, Number(regDate.slice(8,10)) || 1));
   const amt = Number(amtEl.value.replace(/[^0-9]/g,'')) || 0;
   const phone = normPhone(document.getElementById('regPhone')?.value);
+  const birthEl = document.getElementById('regBirth');
+  const rawBirth = (birthEl?.value || '').trim();
+  let birth = '';
+  if(rawBirth){
+    birth = parseYmdText(rawBirth);
+    if(!birth){
+      err.textContent = '생년월일은 2016-05-03 처럼 적어 주세요.';
+      err.style.display = 'block';
+      birthEl.focus();
+      return;
+    }
+  }
   const addr = (document.getElementById('regAddr')?.value || '').trim();
   const addr2 = (document.getElementById('regAddr2')?.value || '').trim();
   const pinRaw = (document.getElementById('regPin')?.value || '').replace(/[^0-9]/g,'');
@@ -3560,10 +3574,12 @@ function saveReg(){
     document.getElementById('regPin').focus();
     return;
   }
-  function commitReg(targetName, regDate, day, phone, amt, pin, isOverwrite, addr, addr2){
+  function commitReg(targetName, regDate, day, phone, amt, pin, isOverwrite, addr, addr2, birth){
     LS.setItem(keyNew(targetName), regDate);
     LS.setItem(keyFeeD(targetName), String(day));
     if(!isOverwrite) LS.setItem(keyRank(targetName), BELTS[0]);
+    if(birth) LS.setItem(keyBirth(targetName), birth);
+    else if(isOverwrite) LS.removeItem(keyBirth(targetName));
     if(phone) LS.setItem(keyPhone(targetName), phone);
     else if(isOverwrite) LS.removeItem(keyPhone(targetName));
     if(addr) LS.setItem(keyAddr(targetName), addr);
@@ -3583,13 +3599,13 @@ function saveReg(){
     closeReg();
     showToast(isOverwrite ? '덮어쓰기로 저장되었습니다' : '등록되었습니다');
     document.getElementById('memSearch').value = '';
-    renderMembers();
+    renderMembers(); renderAtt(); renderFee();
   }
   if(allMembers().some(m => m.name === name)){
     if(window.askDupAction){
       window.askDupAction(name, (act, newName) => {
-        if(act === 'rename' && newName) commitReg(newName, regDate, day, phone, amt, pinRaw, false, addr, addr2);
-        else if(act === 'overwrite') commitReg(name, regDate, day, phone, amt, pinRaw, true, addr, addr2);
+        if(act === 'rename' && newName) commitReg(newName, regDate, day, phone, amt, pinRaw, false, addr, addr2, birth);
+        else if(act === 'overwrite') commitReg(name, regDate, day, phone, amt, pinRaw, true, addr, addr2, birth);
       }, '취소');
       return;
     }
@@ -3598,7 +3614,7 @@ function saveReg(){
     nameEl.focus();
     return;
   }
-  commitReg(name, regDate, day, phone, amt, pinRaw, false, addr, addr2);
+  commitReg(name, regDate, day, phone, amt, pinRaw, false, addr, addr2, birth);
 }
 
 /* ── 팝업 오른쪽 위 X 닫기 버튼 ── */
