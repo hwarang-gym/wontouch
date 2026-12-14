@@ -220,6 +220,10 @@
   .closebtn.leave{background:var(--seal);color:#fff;border-color:var(--seal)}
   .closebtn.pause{background:var(--paper);color:var(--ink-2);border-color:var(--line)}
   .mini.back{background:var(--done);border-color:var(--done);color:#fff}
+  .mini.lock{background:var(--seal);border-color:var(--seal);color:#fff}
+  .board .board-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}
+  .board .board-head h3{margin:0}
+  .mini.bulk-pause{padding:4px 9px;font-size:12px}
   .pz{font-size:13px;font-weight:900;color:var(--ink-2);border:1.5px solid var(--line);border-radius:999px;padding:2px 7px;vertical-align:middle}
   .stat .mark{font-family:Jua,sans-serif;font-weight:400;font-size:18px;margin-left:6px;
     display:inline-grid;place-items:center;min-width:22px;height:22px;
@@ -386,7 +390,8 @@
     font-size:11px;font-weight:800;color:var(--done);margin-left:3px;
     white-space:nowrap;letter-spacing:-.4px;
   }
-  .board .line.memrow .mini.mempause{width:30px}
+  .board .line.memrow .mini.mempause{position:relative;width:34px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .mini.mempause .lock-badge{position:absolute;top:-5px;right:-4px;font-size:10px;line-height:1;pointer-events:none}
   .board .line.memrow .mini.memleave{width:30px}
   .mini.danger{border-color:var(--seal);color:var(--seal)}
   /* 퇴관 명단: 이름·날짜·버튼이 좁은 화면에서도 겹치지 않게 */
@@ -1540,18 +1545,65 @@ const keyCert = (name, dan, kind='hk') => `cert|${name}|${dan}|${kind}`;
 const keyCertDate = (name, dan, kind='hk') => `certdate|${name}|${dan}|${kind}`;
 const keyPause = name => `pause|${name}`;
 const keyPauseDays = name => `pausedays|${name}`;
-/* 휴원을 풀면 쉰 날수만큼 회비일이 뒤로 밀립니다 (1일 → 8일) */
+const keyPauseLock = name => `pauselock|${name}`;
+const keyFeeStart = name => `feestart|${name}`;
+const isPauseLocked = name => LS.getItem ? LS.getItem(keyPauseLock(name)) === '1' : false;
+function weekdaysBetween(fromYmd, toYmd){
+  if(!fromYmd || !toYmd || toYmd <= fromYmd) return 0;
+  let cur = new Date(fromYmd + 'T00:00:00');
+  const end = new Date(toYmd + 'T00:00:00');
+  let cnt = 0;
+  while(cur < end){
+    cur.setDate(cur.getDate() + 1);
+    const wd = cur.getDay();
+    if(wd !== 0 && wd !== 6) cnt++;
+  }
+  return cnt;
+}
+function addWeekdays(year, month1, day, n){
+  const clamped = Math.min(day, lastDay(year, month1 - 1));
+  const d = new Date(year, month1 - 1, clamped);
+  let left = n;
+  while(left > 0){
+    d.setDate(d.getDate() + 1);
+    const wd = d.getDay();
+    if(wd !== 0 && wd !== 6) left--;
+  }
+  return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
+}
+function dueDayInMonth(name, y, m0){
+  const fs = LS.getItem(keyFeeStart(name));
+  const mk = `${y}-${pad(m0 + 1)}`;
+  if(fs && mk < fs) return null;
+  return Math.min(feeDayOf(name), lastDay(y, m0));
+}
+/* 휴원을 풀면 쉰 평일 수만큼 회비일이 평일 기준으로 뒤로 밀립니다 (달이 넘어가도 이어짐) */
 function resumeMember(name){
   const pd = LS.getItem(keyPause(name));
   if(pd){
-    const days = Math.round((new Date(ymd(new Date())) - new Date(pd)) / 86400000);
+    const todayStr = ymd(new Date());
+    const days = weekdaysBetween(pd, todayStr);
     if(days > 0){
-      const moved = feeDayOf(name) + days;
-      LS.setItem(keyFeeD(name), String(Math.min(31, moved)));
+      let baseY = Number(pd.slice(0, 4)), baseM = Number(pd.slice(5, 7));
+      const fs = LS.getItem(keyFeeStart(name));
+      const pdMk = `${baseY}-${pad(baseM)}`;
+      if(fs && fs > pdMk){
+        baseY = Number(fs.slice(0, 4));
+        baseM = Number(fs.slice(5, 7));
+      }
+      const baseMk = `${baseY}-${pad(baseM)}`;
+      if(LS.getItem(keyPay(name, baseMk)) === 'paid'){
+        baseM += 1;
+        if(baseM > 12){ baseM = 1; baseY += 1; }
+      }
+      const shifted = addWeekdays(baseY, baseM, feeDayOf(name), days);
+      LS.setItem(keyFeeD(name), String(shifted.day));
+      LS.setItem(keyFeeStart(name), `${shifted.year}-${pad(shifted.month)}`);
       LS.setItem(keyPauseDays(name), String(days));
     }
   }
   LS.removeItem(keyPause(name));
+  LS.removeItem(keyPauseLock(name));
 }
 const isPaused = name => LS.getItem ? LS.getItem(keyPause(name)) !== null : false;
 
@@ -1658,7 +1710,7 @@ function buildPrintCal(){
   let cells = [];
   for(let i=0;i<first;i++) cells.push('<td class="blank"></td>');
   for(let d=1; d<=days; d++){
-    const due = activeMembers().filter(m => Math.min(feeDayOf(m.name), days) === d);
+    const due = activeMembers().filter(m => dueDayInMonth(m.name, curY, curM) === d);
     let inner = `<span class="dn">${d}</span>`;
     if(due.length){
       const paidCnt = due.filter(m => LS.getItem(keyPay(m.name, mkey)) === 'paid').length;
@@ -1682,13 +1734,13 @@ function buildPrintFee(){
   const mkey = `${curY}-${pad(curM+1)}`;
   const isPaid = m => LS.getItem(keyPay(m.name, mkey)) === 'paid';
   const list = activeMembers().map(m => {
-    const dueDay = Math.min(feeDayOf(m.name), days);
+    const dueDay = dueDayInMonth(m.name, curY, curM);
     const on = LS.getItem(keyPayOn(m.name, mkey));
     return { name:m.name, dueDay, on, paid:isPaid(m), amt:monthAmtOf(m.name, mkey) };
   });
   const paid = list.filter(r => r.paid)
     .sort((a,b) => (a.on||'').localeCompare(b.on||'') || a.name.localeCompare(b.name,'ko'));
-  const unpaid = list.filter(r => !r.paid)
+  const unpaid = list.filter(r => !r.paid && r.dueDay !== null)
     .sort((a,b) => a.dueDay - b.dueDay || a.name.localeCompare(b.name,'ko'));
   const paidSum = paid.reduce((a,r)=>a+r.amt,0);
   const unpaidSum = unpaid.reduce((a,r)=>a+r.amt,0);
@@ -1976,7 +2028,7 @@ function renderFeeDay(){
   const box = document.getElementById('feeDaySheet');
   const y = Number(fdKey.slice(0,4)), mo = Number(fdKey.slice(5,7));
   const days = lastDay(y, mo-1);
-  const list = activeMembers().filter(m => Math.min(feeDayOf(m.name), days) === fdDay);
+  const list = activeMembers().filter(m => dueDayInMonth(m.name, y, mo-1) === fdDay);
   const paidCnt = list.filter(m => LS.getItem(keyPay(m.name, fdKey)) === 'paid').length;
   box.innerHTML =
     `<div class="head">
@@ -2034,7 +2086,7 @@ function renderFee(){
     num.className='dnum'; num.textContent = d;
     cell.appendChild(num);
 
-    const due = activeMembers().filter(m => Math.min(feeDayOf(m.name), days) === d);
+    const due = activeMembers().filter(m => dueDayInMonth(m.name, curY, curM) === d);
     if(due.length){
       const paidCnt = due.filter(m => LS.getItem(keyPay(m.name, mkey)) === 'paid').length;
       const chip = document.createElement('button');
@@ -2134,9 +2186,9 @@ function renderUnpaid(mode){
   }
   const isPaidOf = m => LS.getItem(keyPay(m.name, mkey)) === 'paid';
   let rows = activeMembers()
-    .filter(m => mode === 'paid' ? isPaidOf(m) : !isPaidOf(m))
+    .filter(m => mode === 'paid' ? isPaidOf(m) : (!isPaidOf(m) && dueDayInMonth(m.name, curY, curM) !== null))
     .map(m => {
-      const dueDay = Math.min(feeDayOf(m.name), days);
+      const dueDay = dueDayInMonth(m.name, curY, curM) || Math.min(feeDayOf(m.name), days);
       const on = LS.getItem(keyPayOn(m.name, mkey));
       const key = mode === 'paid' ? (on || `${mkey}-${pad(dueDay)}`) : `${mkey}-${pad(dueDay)}`;
       return { name:m.name, dkey:key, dueDay, on, amt:monthAmtOf(m.name, mkey) };
@@ -2393,14 +2445,14 @@ function renderRoster(){
 }
 
 function closeConfirm(){ document.getElementById('confirmOverlay').classList.remove('on'); }
-function askConfirm(msg, onYes){
+function askConfirm(msg, onYes, yesLabel){
   const box = document.getElementById('confirmSheet');
   box.innerHTML =
     `<div class="head"><h3>확인</h3></div>
      <p class="methhint" style="white-space:pre-line">${msg}</p>
      <div class="confirmbtns">
        <button class="closebtn" id="cfNo">취소</button>
-       <button class="savebtn" id="cfYes" style="margin-top:0">삭제</button>
+       <button class="savebtn" id="cfYes" style="margin-top:0">${yesLabel || '삭제'}</button>
      </div>`;
   document.getElementById('confirmOverlay').classList.add('on');
   attachX('confirmSheet', closeConfirm);
@@ -3104,20 +3156,58 @@ function renderMembers(){
     box.innerHTML = `<div class="empty">${q ? '검색 결과가 없습니다.' : '관원이 없습니다.'}</div>`;
     return;
   }
-  box.innerHTML = `<h3>${q ? '검색 결과' : '현재 관원 명단'}</h3>` + act.map(m => {
+  const unlockedAct = act.filter(m => !isPauseLocked(m.name));
+  const allUnlockedPaused = unlockedAct.length > 0 && unlockedAct.every(m => isPaused(m.name));
+  const bulkBtnHtml = q ? '' : (allUnlockedPaused
+    ? `<button class="mini lock bulk-pause" id="bulkPauseBtn" data-mode="resume">전체복귀</button>`
+    : `<button class="mini back bulk-pause" id="bulkPauseBtn" data-mode="pause">전체휴원</button>`);
+  box.innerHTML = `<div class="board-head"><h3>${q ? '검색 결과' : '현재 관원 명단'}</h3>${bulkBtnHtml}</div>` + act.map(m => {
     const hasP = !!(LS.getItem(keyPhone(m.name)) || '').replace(/[^0-9]/g,'');
     const pin = pinOf(m.name);
-    return `<div class="line memrow" data-name="${m.name}"><span class="names">${m.name}${isPaused(m.name) ? ' <span class="pz">휴원</span>' : ''}<span class="rk">${rankOf(m.name)}</span></span>
+    const paused = isPaused(m.name);
+    const locked = paused && isPauseLocked(m.name);
+    return `<div class="line memrow" data-name="${m.name}"><span class="names">${m.name}${paused ? ` <span class="pz">휴원</span>` : ''}<span class="rk">${rankOf(m.name)}</span></span>
       <button class="mini mempin" data-pin="${m.name}">${pin || '-'}</button>
       <button class="mini smsbtn memsms${hasP ? '' : ' nop'}" data-sms="${m.name}">문자</button>
       <button class="mini mematt" data-mem="${m.name}">출석</button>
       <button class="mini memamt" data-amt="${m.name}">${feeAmtLabel(m.name)}</button>
       <button class="mini memfee" data-fee="${m.name}">${feeDayOf(m.name)}일</button>
-      ${isPaused(m.name)
-        ? `<button class="mini back mempause" data-back="${m.name}">복귀</button>`
+      ${paused
+        ? `<button class="mini ${locked ? 'lock' : 'back'} mempause" data-back="${m.name}">복귀${locked ? '<span class="lock-badge">🔒</span>' : ''}</button>`
         : `<button class="mini pause mempause" data-pause="${m.name}">휴원</button>`}
       <button class="mini memleave" data-leave="${m.name}">퇴관</button></div>`;
   }).join('');
+  const bulkBtn = document.getElementById('bulkPauseBtn');
+  if(bulkBtn){
+    bulkBtn.onclick = () => {
+      if(bulkBtn.dataset.mode === 'pause'){
+        askConfirm(
+          '기존휴원생과 똑같이 설정됩니다.\n기존휴원생 휴원버튼을 길게 눌러 잠금하시면 전체복귀시 잠김휴원생은 복귀되지 않습니다.',
+          () => {
+            const todayStr = ymd(new Date());
+            activeMembers().forEach(m => {
+              if(!isPaused(m.name)) LS.setItem(keyPause(m.name), todayStr);
+            });
+            renderMembers(); renderAtt();
+            showToast('전체휴원 처리되었습니다');
+          },
+          '전체휴원'
+        );
+      } else {
+        const lockedCnt = activeMembers().filter(m => isPaused(m.name) && isPauseLocked(m.name)).length;
+        const msg = lockedCnt > 0
+          ? `잠금된 휴원생 ${lockedCnt}명을 제외한 휴원생 전체를 복귀하고, 쉰 평일 수만큼 회비일을 미룰까요?`
+          : '휴원생 전체를 복귀하고, 쉰 평일 수만큼 회비일을 미룰까요?';
+        askConfirm(msg, () => {
+          activeMembers().forEach(m => {
+            if(isPaused(m.name) && !isPauseLocked(m.name)) resumeMember(m.name);
+          });
+          renderMembers(); renderAtt(); renderFee();
+          showToast('전체복귀 처리되었습니다');
+        }, '전체복귀');
+      }
+    };
+  }
   box.querySelectorAll('[data-pin]').forEach(b=>{
     b.onclick = () => {
       const p = pinOf(b.dataset.pin);
@@ -3166,9 +3256,42 @@ function renderMembers(){
     };
   });
   box.querySelectorAll('[data-back]').forEach(b=>{
-    b.onclick = () => {
-      resumeMember(b.dataset.back);
-      renderMembers(); renderAtt();
+    let timer = null, longFired = false, sx = 0, sy = 0;
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('pointerdown', e => {
+      longFired = false;
+      sx = e.clientX; sy = e.clientY;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        longFired = true;
+        const nm = b.dataset.back;
+        if(isPauseLocked(nm)){
+          LS.removeItem(keyPauseLock(nm));
+          showToast(`${nm} 휴원 잠금 해제`);
+        } else {
+          LS.setItem(keyPauseLock(nm), '1');
+          showToast(`${nm} 휴원 잠금 (전체복귀 제외)`);
+        }
+        renderMembers();
+      }, 500);
+    });
+    b.addEventListener('pointermove', e => {
+      if(timer && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)){
+        clearTimeout(timer); timer = null;
+      }
+    });
+    ['pointerup','pointercancel','pointerleave'].forEach(ev =>
+      b.addEventListener(ev, () => { clearTimeout(timer); timer = null; }));
+    b.onclick = e => {
+      if(longFired){ e.preventDefault(); longFired = false; return; }
+      const nm = b.dataset.back;
+      if(isPauseLocked(nm)){
+        showToast('잠긴 휴원입니다. 길게 눌러 잠금을 해제하세요');
+        return;
+      }
+      resumeMember(nm);
+      renderMembers(); renderAtt(); renderFee();
     };
   });
   box.querySelectorAll('[data-pause]').forEach(b=>{
@@ -3193,7 +3316,7 @@ function renderMembers(){
 /* ── 관원 정보 수정 (명단 줄 길게 누르기) ── */
 function renameKeys(oldName, newName){
   const withBar = ['pay|','payon|','att|','amtm|','paym|','etc|','cert|','certdate|'];
-  const whole = ['left|','fee|','amt|','gone|','hidden|','mnew|','pause|','pausedays|','birth|','phone|','addr|','addr2|','pin|','nosms|','rank|','cert|','certdate|'];
+  const whole = ['left|','fee|','feestart|','amt|','gone|','hidden|','mnew|','pause|','pausedays|','pauselock|','birth|','phone|','addr|','addr2|','pin|','nosms|','rank|','cert|','certdate|'];
   const keys = [];
   for(let i=0;i<LS.length;i++) keys.push(LS.key(i));
   keys.forEach(k => {
@@ -3347,6 +3470,7 @@ function saveEdit(oldName){
   if(amt) LS.setItem(keyAmt(newName), String(amt));
   else LS.removeItem(keyAmt(newName));
   LS.setItem(keyFeeD(newName), String(fdRaw));
+  LS.removeItem(keyFeeStart(newName));
   closeEdit();
   showToast('저장되었습니다');
   renderMembers(); renderAtt(); renderFee(); renderLeft();
@@ -3837,6 +3961,7 @@ function renderFeeSheet(){
   box.querySelectorAll('[data-d]').forEach(b=>{
     b.onclick = () => {
       LS.setItem(keyFeeD(feeName), b.dataset.d);
+      LS.removeItem(keyFeeStart(feeName));
       closeFeeSheet();
       renderMembers();
       renderFee();
