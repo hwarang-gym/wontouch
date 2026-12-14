@@ -95,6 +95,26 @@
     display:grid;place-items:center;cursor:pointer;
   }
   .navbtn:active{transform:scale(.96)}
+  .navbtn:disabled{opacity:.35;cursor:default;transform:none}
+
+  .attdatebar{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    margin:2px 0 10px;flex-wrap:wrap;
+  }
+  .attdatelbl{
+    font-family:Jua,sans-serif;font-size:19px;color:var(--ink);
+    padding:6px 14px;border-radius:10px;background:var(--paper-2);
+    border:1px solid var(--line);
+  }
+  .attdatebar.past .attdatelbl{
+    background:#fff2e8;border-color:#e07a3f;color:#b84214;
+  }
+  .todaybtn{
+    border:none;background:var(--ink);color:#fff;border-radius:10px;
+    padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;
+    font-family:Pretendard,sans-serif;
+  }
+  .todaybtn:active{transform:scale(.96)}
 
   /* calendar */
   .cal{
@@ -905,6 +925,12 @@
   <!-- 출석 -->
   <section class="view on" id="v-att">
     <div class="col a">
+      <div class="attdatebar" id="attDateBar">
+        <button class="navbtn" id="prevAD" aria-label="이전 날짜">‹</button>
+        <span class="attdatelbl" id="attDateLabel">—</span>
+        <button class="navbtn" id="nextAD" aria-label="다음 날짜">›</button>
+        <button class="todaybtn" id="todayAD" hidden>오늘</button>
+      </div>
       <div class="parts" id="parts"></div>
       <input class="search" id="attSearch" type="search" placeholder="이름 검색해서 출석 체크" autocomplete="off">
       <p class="hint" style="margin:0 0 8px"><span class="h-em">1부~6부</span>를 먼저 누르고 이름을 누르면 그 부로 출석 체크가 됩니다.<br><span class="h-em">1부~6부</span> 버튼을 <span class="h-blue">길게 누르면(5초)</span> 수업 시작 시간을 설정할 수 있습니다.<br>이름을 두 번 누르면 출석이 취소가 됩니다.<span class="staff-hide"><br>이름을 <span class="h-blue">길게 누르면</span> <span class="h-em red">퇴관·휴원</span>을 고를 수 있습니다.<br>휴원 학생 복귀는 <span class="h-em green">관원</span> 탭에서 할 수 있습니다.</span></p>
@@ -2296,7 +2322,32 @@ function loadParts(){
 let parts = autoMode ? [nowPart()] : loadParts();
 let attView = 'day';
 let selDate = TODAY;
+let attDate = TODAY;
 let attY = now.getFullYear(), attM = now.getMonth();
+
+function shiftAttDate(delta){
+  const [y,m,d] = attDate.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + delta);
+  const next = ymd(dt);
+  if(next > TODAY) return;
+  attDate = next;
+  renderAtt();
+}
+function renderAttDateBar(){
+  const bar = document.getElementById('attDateBar');
+  const lbl = document.getElementById('attDateLabel');
+  const nextBtn = document.getElementById('nextAD');
+  const todayBtn = document.getElementById('todayAD');
+  if(!bar || !lbl) return;
+  const [y,m,d] = attDate.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const w = '일월화수목금토'[dt.getDay()];
+  const isToday = attDate === TODAY;
+  lbl.textContent = `${m}월 ${d}일 ${w}요일` + (isToday ? '' : ' (과거)');
+  bar.classList.toggle('past', !isToday);
+  if(nextBtn) nextBtn.disabled = isToday;
+  if(todayBtn) todayBtn.hidden = isToday;
+}
 
 function renderParts(){
   const box = document.getElementById('parts');
@@ -2435,7 +2486,7 @@ function renderRoster(){
     return;
   }
   shown.forEach(m=>{
-    const recP = attParts(m.name, TODAY);
+    const recP = attParts(m.name, attDate);
     const rec = recP.length > 0;
     const b = document.createElement('button');
     b.className = 'who' + (rec ? ' here' : '');
@@ -2454,9 +2505,9 @@ function renderRoster(){
       const dbl = lastTap.name === m.name && (t - lastTap.at) < 450;
       lastTap = { name: m.name, at: t };
       if(dbl){
-        LS.removeItem(keyAtt(m.name, TODAY));
+        LS.removeItem(keyAtt(m.name, attDate));
       }else{
-        LS.setItem(keyAtt(m.name, TODAY), parts.slice().sort((a,b)=>a-b).join(','));
+        LS.setItem(keyAtt(m.name, attDate), parts.slice().sort((a,b)=>a-b).join(','));
       }
       renderAtt();
     };
@@ -2526,12 +2577,14 @@ function renderDayBoard(){
   const board = document.getElementById('attBoard');
   const rows = PARTS.map(p=>{
     const names = attMembers()
-      .filter(m => attParts(m.name, TODAY).includes(p.n))
+      .filter(m => attParts(m.name, attDate).includes(p.n))
       .map(m=>m.name);
     return {p:p.n, names};
   });
   const total = rows.reduce((a,r)=>a+r.names.length,0);
-  board.innerHTML = `<h3>오늘 출석 ${total}명</h3>` +
+  const [,amo,ad] = attDate.split('-').map(Number);
+  const dayTitle = attDate === TODAY ? '오늘 출석' : `${amo}월 ${ad}일 출석`;
+  board.innerHTML = `<h3>${dayTitle} ${total}명</h3>` +
     rows.map(r=>`<div class="line"><span class="p">${r.p}부</span>
       <span class="names">${r.names.length ? r.names.join(', ') : '<span style="color:var(--ink-2)">—</span>'}</span>
       <span class="cnt">${r.names.length}명</span></div>`).join('');
@@ -2979,6 +3032,9 @@ function renderSimple(){
 
 function renderAtt(){
   document.getElementById('v-att').classList.toggle('mv', attView!=='day');
+  const adb = document.getElementById('attDateBar');
+  if(adb) adb.style.display = attView==='day' ? 'flex' : 'none';
+  renderAttDateBar();
   renderParts();
   const al = document.querySelector('.autoline');
   if(al) al.style.display = attView==='day' ? 'block' : 'none';
@@ -3021,6 +3077,9 @@ document.querySelectorAll('#v-att .seg button').forEach(b=>{
 });
 document.getElementById('prevAM').onclick = () => { if(--attM<0){attM=11;attY--;} attView==='simple' ? renderSimple() : renderMonthBoard(); };
 document.getElementById('nextAM').onclick = () => { if(++attM>11){attM=0;attY++;} attView==='simple' ? renderSimple() : renderMonthBoard(); };
+document.getElementById('prevAD').onclick = () => shiftAttDate(-1);
+document.getElementById('nextAD').onclick = () => shiftAttDate(1);
+document.getElementById('todayAD').onclick = () => { attDate = TODAY; renderAtt(); };
 
 /* 샘플 값 (처음 한 번만 채우고, 이미 있는 값은 건드리지 않음) */
 /* ── 관원 / 탈관 ── */
