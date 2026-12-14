@@ -1548,6 +1548,14 @@ const keyPauseDays = name => `pausedays|${name}`;
 const keyPauseLock = name => `pauselock|${name}`;
 const keyFeeStart = name => `feestart|${name}`;
 const isPauseLocked = name => LS.getItem ? LS.getItem(keyPauseLock(name)) === '1' : false;
+function effectivePauseStart(pd){
+  if(!pd) return pd;
+  const d = new Date(pd + 'T00:00:00');
+  const wd = d.getDay();
+  if(wd === 6) d.setDate(d.getDate() + 2);
+  else if(wd === 0) d.setDate(d.getDate() + 1);
+  return ymd(d);
+}
 function weekdaysBetween(fromYmd, toYmd){
   if(!fromYmd || !toYmd || toYmd <= fromYmd) return 0;
   let cur = new Date(fromYmd + 'T00:00:00');
@@ -1560,15 +1568,16 @@ function weekdaysBetween(fromYmd, toYmd){
   }
   return cnt;
 }
-function addWeekdays(year, month1, day, n){
+function calcShiftDays(fromYmd, toYmd){
+  const eff = effectivePauseStart(fromYmd);
+  const wDays = weekdaysBetween(eff, toYmd);
+  if(wDays <= 0) return 0;
+  return Math.floor(wDays / 5) * 7 + (wDays % 5);
+}
+function addCalendarDays(year, month1, day, n){
   const clamped = Math.min(day, lastDay(year, month1 - 1));
   const d = new Date(year, month1 - 1, clamped);
-  let left = n;
-  while(left > 0){
-    d.setDate(d.getDate() + 1);
-    const wd = d.getDay();
-    if(wd !== 0 && wd !== 6) left--;
-  }
+  d.setDate(d.getDate() + n);
   return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
 }
 function dueDayInMonth(name, y, m0){
@@ -1577,12 +1586,12 @@ function dueDayInMonth(name, y, m0){
   if(fs && mk < fs) return null;
   return Math.min(feeDayOf(name), lastDay(y, m0));
 }
-/* 휴원을 풀면 쉰 평일 수만큼 회비일이 평일 기준으로 뒤로 밀립니다 (달이 넘어가도 이어짐) */
+/* 휴원을 풀면 쉰 기간만큼 회비일이 뒤로 밀립니다 (4일 이하=평일수, 5평일/1주 이상=7일 단위, 달이 넘어가도 이어짐) */
 function resumeMember(name){
   const pd = LS.getItem(keyPause(name));
   if(pd){
     const todayStr = ymd(new Date());
-    const days = weekdaysBetween(pd, todayStr);
+    const days = calcShiftDays(pd, todayStr);
     if(days > 0){
       let baseY = Number(pd.slice(0, 4)), baseM = Number(pd.slice(5, 7));
       const fs = LS.getItem(keyFeeStart(name));
@@ -1596,7 +1605,7 @@ function resumeMember(name){
         baseM += 1;
         if(baseM > 12){ baseM = 1; baseY += 1; }
       }
-      const shifted = addWeekdays(baseY, baseM, feeDayOf(name), days);
+      const shifted = addCalendarDays(baseY, baseM, feeDayOf(name), days);
       LS.setItem(keyFeeD(name), String(shifted.day));
       LS.setItem(keyFeeStart(name), `${shifted.year}-${pad(shifted.month)}`);
       LS.setItem(keyPauseDays(name), String(days));
