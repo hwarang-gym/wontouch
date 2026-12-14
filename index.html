@@ -324,6 +324,8 @@
   }
   .reginput:focus{border-color:var(--done)}
   .regrow .addrfetch{flex:0 0 auto;padding:11px 12px;border-radius:12px;border:1.5px solid var(--done);background:#fff;color:var(--done);font-family:inherit;font-weight:800;font-size:13.5px;letter-spacing:-.3px;cursor:pointer;white-space:nowrap}
+  .regrow .nosmschk{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:10px 11px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:13.5px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
+  .regrow .nosmschk input{width:18px;height:18px;accent-color:var(--done);margin:0;cursor:pointer}
   .laddr-bar{display:flex;gap:6px;margin-bottom:10px}
   .laddr-list{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
   .laddr-item{width:100%;text-align:left;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px}
@@ -1510,6 +1512,8 @@ function allMembers(){
 const keyBirth = name => `birth|${name}`;
 const keyPhone = name => `phone|${name}`;
 const keyPin = name => `pin|${name}`;
+const keyNoSms = name => `nosms|${name}`;
+const isNoSms = name => LS.getItem(keyNoSms(name)) === '1';
 const keyAddr = name => `addr|${name}`;
 const keyAddr2 = name => `addr2|${name}`;
 function pinOf(name){
@@ -3189,7 +3193,7 @@ function renderMembers(){
 /* ── 관원 정보 수정 (명단 줄 길게 누르기) ── */
 function renameKeys(oldName, newName){
   const withBar = ['pay|','payon|','att|','amtm|','paym|','etc|','cert|','certdate|'];
-  const whole = ['left|','fee|','amt|','gone|','hidden|','mnew|','pause|','pausedays|','birth|','phone|','addr|','addr2|','pin|','rank|','cert|','certdate|'];
+  const whole = ['left|','fee|','amt|','gone|','hidden|','mnew|','pause|','pausedays|','birth|','phone|','addr|','addr2|','pin|','nosms|','rank|','cert|','certdate|'];
   const keys = [];
   for(let i=0;i<LS.length;i++) keys.push(LS.key(i));
   keys.forEach(k => {
@@ -3239,7 +3243,8 @@ function openEditSheet(name){
        <div class="regrow"><span class="lab">상세주소</span>
          <input class="reginput" id="edAddr2" placeholder="상세주소 (동·호수 등)" value="${esc(LS.getItem(keyAddr2(name)) || '')}" autocomplete="off"></div>
        <div class="regrow"><span class="lab">출결번호</span>
-         <input class="reginput" id="edPin" type="text" inputmode="numeric" maxlength="4" placeholder="4자리 (미입력 시 연락처 뒷4자리)" value="${esc(LS.getItem(keyPin(name)) || pinOf(name))}" autocomplete="off"></div>
+         <input class="reginput" id="edPin" type="text" inputmode="numeric" maxlength="4" placeholder="4자리" value="${esc(LS.getItem(keyPin(name)) || pinOf(name))}" autocomplete="off" style="min-width:0">
+         <label class="nosmschk"><input type="checkbox" id="edNoSms" ${isNoSms(name) ? 'checked' : ''}><span>메세지발신중지</span></label></div>
        <div class="regrow"><span class="lab">도장등록일</span>
          <input class="reginput" id="edDay" type="date" value="${regDate.slice(0,10)}"></div>
        <div class="regrow"><span class="lab">회비</span>
@@ -3323,6 +3328,8 @@ function saveEdit(oldName){
   if(pinRaw && pinRaw.length !== 4){ show('출결번호는 숫자 4자리로 적어 주세요.'); document.getElementById('edPin').focus(); return; }
   if(pinRaw) LS.setItem(keyPin(newName), pinRaw);
   else LS.removeItem(keyPin(newName));
+  if(document.getElementById('edNoSms')?.checked) LS.setItem(keyNoSms(newName), '1');
+  else LS.removeItem(keyNoSms(newName));
   for(const d of [1,2,3,4,5]){
     for(const [k, kindLabel] of [['hk','합기도'],['tk','특공무술']]){
       const certEl = document.getElementById(`edCert${d}${k}`);
@@ -3361,7 +3368,8 @@ function openReg(){
        <div class="regrow"><span class="lab">상세주소</span>
          <input class="reginput" id="regAddr2" placeholder="상세주소 (동·호수 등)" autocomplete="off"></div>
        <div class="regrow"><span class="lab">출결번호</span>
-         <input class="reginput" id="regPin" type="text" inputmode="numeric" maxlength="4" placeholder="4자리 (연락처 뒷4자리 자동)" autocomplete="off"></div>
+         <input class="reginput" id="regPin" type="text" inputmode="numeric" maxlength="4" placeholder="4자리 (뒷4자리 자동)" autocomplete="off" style="min-width:0">
+         <label class="nosmschk"><input type="checkbox" id="regNoSms"><span>메세지발신중지</span></label></div>
        <div class="regrow"><span class="lab">도장등록일</span>
          <input class="reginput" id="regDay" type="date" value="${ymd(d)}"></div>
        <div class="regrow"><span class="lab">회비</span>
@@ -3431,6 +3439,8 @@ function saveReg(){
     else if(isOverwrite) LS.removeItem(keyAddr2(targetName));
     if(pin) LS.setItem(keyPin(targetName), pin);
     else if(isOverwrite) LS.removeItem(keyPin(targetName));
+    if(document.getElementById('regNoSms')?.checked) LS.setItem(keyNoSms(targetName), '1');
+    else if(isOverwrite) LS.removeItem(keyNoSms(targetName));
     if(amt > 0) LS.setItem(keyAmt(targetName), String(amt));
     else if(isOverwrite) LS.removeItem(keyAmt(targetName));
     LS.removeItem(keyLeft(targetName));
@@ -4659,10 +4669,13 @@ paintCode();
       const tpl = isOut ? cfg.outMsg : cfg.inMsg;
       const msgText = fmtMsg(tpl, name);
       const phone = (LS.getItem(keyPhone(name)) || '').replace(/[^0-9]/g,'');
-      try{ if(window.onKeypadSms) window.onKeypadSms({ name, phone, msg: msgText, kind: isOut ? 'out' : 'in', sender: cfg.phone || '' }); }catch(e){}
+      const noSms = isNoSms(name);
+      if(!noSms){
+        try{ if(window.onKeypadSms) window.onKeypadSms({ name, phone, msg: msgText, kind: isOut ? 'out' : 'in', sender: cfg.phone || '' }); }catch(e){}
+      }
       box.innerHTML =
         `<h3>${esc(name)} 원생 ${actWord} 완료</h3>
-         <div class="kp-done-box ${isOut ? 'out' : ''}">${esc(msgText)}</div>
+         <div class="kp-done-box ${isOut ? 'out' : ''}">${noSms ? '(메세지발신중지 설정됨)' : esc(msgText)}</div>
          <div class="kp-modal-btns">
            <button id="kpDoneBtn" class="${isOut ? 'out' : 'ok'}">확인</button>
          </div>`;
