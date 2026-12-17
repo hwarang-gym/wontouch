@@ -1171,7 +1171,7 @@ window.IS_STAFF = !!STAFF_LINK;
       const p = k.split('|');
       if(p[1] && p[1].length >= 7) return 'att_' + p[1].slice(0, 7);
     }
-    if(k.startsWith('pay|') || k.startsWith('payon|') || k.startsWith('meth|') || k.startsWith('etc|') || k.startsWith('amtm|')){
+    if(k.startsWith('pay|') || k.startsWith('payon|') || k.startsWith('paym|') || k.startsWith('meth|') || k.startsWith('etc|') || k.startsWith('amtm|')){
       const p = k.split('|');
       if(p[2] && p[2].length >= 7) return 'fee_' + p[2].slice(0, 7);
     }
@@ -1220,41 +1220,104 @@ window.IS_STAFF = !!STAFF_LINK;
   window.addEventListener('pagehide', () => { if(dirtySet.size) flushDirty(); });
 
   function applyBucket(bucket, serverMap){
+    let changed = false;
     LS.silent(() => {
       const curKeys = LS.names().filter(k => bucketOf(k) === bucket);
       curKeys.forEach(k => {
-        if(!(k in serverMap)) LS.removeItem(k);
+        if(!(k in serverMap)){ LS.removeItem(k); changed = true; }
       });
       Object.keys(serverMap).forEach(k => {
-        if(serverMap[k] !== null && serverMap[k] !== undefined) LS.setItem(k, String(serverMap[k]));
-      });
-    });
-  }
-
-  async function syncInitial(code){
-    if(!fbDb || !fbAuth || !fbAuth.currentUser) return;
-    const gid = encodeGymId(code);
-    activeGymId = gid;
-    loadedBuckets.clear();
-    try{
-      const qsnap = await dataCol(gid).get();
-      let hasServerCore = false;
-      qsnap.forEach(snap => {
-        const b = snap.id;
-        loadedBuckets.add(b);
-        if(snap.exists && snap.data() && snap.data().d){
-          if(b === 'core') hasServerCore = true;
-          applyBucket(b, snap.data().d);
+        if(serverMap[k] !== null && serverMap[k] !== undefined){
+          const sv = String(serverMap[k]);
+          if(LS.getItem(k) !== sv){ LS.setItem(k, sv); changed = true; }
         }
       });
+    });
+    return changed;
+  }
+
+  function mergeAndMigrateDocs(qsnap){
+    const rawMaps = {};
+    const movedBuckets = new Set();
+    let hasServerCore = false;
+    qsnap.forEach(snap => {
+      if(snap.exists && snap.data() && snap.data().d){
+        if(snap.id === 'core') hasServerCore = true;
+        rawMaps[snap.id] = Object.assign({}, snap.data().d);
+      }
+    });
+    const finalMaps = {};
+    Object.keys(rawMaps).forEach(b => {
+      if(!finalMaps[b]) finalMaps[b] = {};
+      const d = rawMaps[b];
+      Object.keys(d).forEach(k => {
+        const tb = bucketOf(k);
+        if(!finalMaps[tb]) finalMaps[tb] = {};
+        if(tb !== b){
+          if(!(k in finalMaps[tb])) finalMaps[tb][k] = d[k];
+          movedBuckets.add(b);
+          movedBuckets.add(tb);
+        } else {
+          finalMaps[tb][k] = d[k];
+        }
+      });
+    });
+    return { finalMaps, movedBuckets, hasServerCore };
+  }
+
+  let pulling = false;
+  let lastPullAt = 0;
+
+  async function pullFromServer(force){
+    if(!fbDb || !fbAuth || !fbAuth.currentUser || !activeGymId) return false;
+    if(pulling) return false;
+    const now = Date.now();
+    if(!force && now - lastPullAt < 1500) return false;
+    pulling = true;
+    try{
+      if(dirtySet.size) await flushDirty();
+      const qsnap = await dataCol(activeGymId).get();
+      lastPullAt = Date.now();
+      const { finalMaps, movedBuckets, hasServerCore } = mergeAndMigrateDocs(qsnap);
+      let anyChanged = false;
+      Object.keys(finalMaps).forEach(b => {
+        loadedBuckets.add(b);
+        if(applyBucket(b, finalMaps[b])) anyChanged = true;
+      });
+      if(movedBuckets.size > 0){
+        movedBuckets.forEach(b => dirtySet.add(b));
+        await flushDirty();
+      }
       if(!hasServerCore && LS.names().length > 0){
         const allB = new Set(LS.names().map(bucketOf));
         allB.forEach(b => dirtySet.add(b));
         await flushDirty();
       }
       window.__fbSynced = true;
-      paintAll();
-    }catch(e){}
+      if(anyChanged || force) paintAll();
+      return anyChanged;
+    }catch(e){
+      return false;
+    }finally{
+      pulling = false;
+    }
+  }
+  window.__fbPullNow = () => pullFromServer(false);
+
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState === 'hidden'){
+      if(dirtySet.size) flushDirty();
+    } else if(document.visibilityState === 'visible'){
+      pullFromServer(false);
+    }
+  });
+  window.addEventListener('focus', () => pullFromServer(false));
+
+  async function syncInitial(code){
+    if(!fbDb || !fbAuth || !fbAuth.currentUser) return;
+    activeGymId = encodeGymId(code);
+    loadedBuckets.clear();
+    await pullFromServer(true);
   }
 
   window.onKeypadSms = function(item){
@@ -1702,6 +1765,7 @@ document.querySelectorAll('nav.tabs button').forEach(b=>{
     else if(b.dataset.tab==='members') renderMembers();
     else renderLeft();
     syncPrintBtn();
+    if(typeof window.__fbPullNow === 'function') window.__fbPullNow();
   };
 });
 
