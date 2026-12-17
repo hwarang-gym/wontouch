@@ -1460,20 +1460,20 @@ const keyAmt = name => `amt|${name}`;
 const keyAmtM = (name, mkey) => `amtm|${name}|${mkey}`;
 function feeAmtOf(name){
   const v = LS.getItem(keyAmt(name));
-  return v ? Number(v) : DEFAULT_FEE;
+  return (v !== null && v !== '') ? Number(v) : DEFAULT_FEE;
 }
 function feeAmtLabel(name){
   const v = feeAmtOf(name);
-  return v ? v.toLocaleString('ko-KR') + '원' : '금액 입력';
+  return (v !== null && v !== undefined) ? v.toLocaleString('ko-KR') + '원' : '금액 입력';
 }
 /* 그 달만 다른 금액을 낸 경우: 관원 탭 기본 회비는 그대로 두고 그 달만 따로 저장 */
 function monthAmtOf(name, mkey){
   const v = LS.getItem(keyAmtM(name, mkey));
-  return v ? Number(v) : feeAmtOf(name);
+  return (v !== null && v !== '') ? Number(v) : feeAmtOf(name);
 }
 function monthAmtLabel(name, mkey){
   const v = monthAmtOf(name, mkey);
-  return v ? v.toLocaleString('ko-KR') + '원' : '금액 입력';
+  return (v !== null && v !== undefined) ? v.toLocaleString('ko-KR') + '원' : '금액 입력';
 }
 
 const keyPayOn = (name, mkey) => `payon|${name}|${mkey}`;
@@ -2040,9 +2040,9 @@ function openMethodSheet(name){
     } else {
       LS.setItem(keyPay(methTarget, fdKey), 'paid');
       LS.setItem(keyPayOn(methTarget, fdKey), countInMonth ? `${fdKey}-${pad(fdDay)}` : TODAY);
-      if(!LS.getItem(keyAmtM(methTarget, fdKey))){
+      if(LS.getItem(keyAmtM(methTarget, fdKey)) === null){
         const curAmt = feeAmtOf(methTarget);
-        if(curAmt) LS.setItem(keyAmtM(methTarget, fdKey), String(curAmt));
+        if(curAmt !== null && curAmt !== undefined) LS.setItem(keyAmtM(methTarget, fdKey), String(curAmt));
       }
       LS.setItem(keyMethod(methTarget, fdKey), picked.join(','));
       if(picked.includes('etc')){
@@ -3501,7 +3501,8 @@ function saveEdit(oldName){
   }
   const dayEl = document.getElementById('edDay');
   const regDate = (dayEl.value || sinceOf(oldName) || ymd(new Date())).slice(0,10);
-  const amt = Number(document.getElementById('edAmt').value.replace(/[^0-9]/g,'')) || 0;
+  const amtDigits = document.getElementById('edAmt').value.replace(/[^0-9]/g,'');
+  const amt = amtDigits ? Number(amtDigits) : null;
   const fdEl = document.getElementById('edFee');
   const rawFeeStr = (fdEl.value || '').trim();
   const fdRaw = rawFeeStr ? Number(rawFeeStr.replace(/[^0-9]/g,'')) : 0;
@@ -3547,7 +3548,7 @@ function saveEdit(oldName){
       else LS.removeItem(keyCertDate(newName, d, k));
     }
   }
-  if(amt) LS.setItem(keyAmt(newName), String(amt));
+  if(amt !== null) LS.setItem(keyAmt(newName), String(amt));
   else LS.removeItem(keyAmt(newName));
   if(fdRaw) LS.setItem(keyFeeD(newName), String(fdRaw));
   else LS.setItem(keyFeeD(newName), 'none');
@@ -4129,15 +4130,16 @@ function renderAmtSheet(){
   const cur = amtMonth ? monthAmtOf(amtName, amtMonth) : feeAmtOf(amtName);
   const base = feeAmtOf(amtName);
   const monLabel = amtMonth ? `${Number(amtMonth.slice(5,7))}월 ` : '';
+  const hasCur = (cur !== null && cur !== undefined);
   box.innerHTML =
     `<div class="head">
        <h3>${amtName} · ${monLabel}회비 금액</h3>
        <button class="savepill" id="amtSave">저장</button>
      </div>
      <input class="amtinput" id="amtInput" type="text" inputmode="numeric"
-       value="${cur ? cur.toLocaleString('ko-KR') : ''}" placeholder="예: 150,000">
-     <div class="hint" id="amtPreview">${cur ? cur.toLocaleString('ko-KR') + '원' : '금액을 입력하세요'}</div>
-     ${amtMonth ? `<div class="hint">이 달만 적용됩니다. 기본 회비 ${base ? base.toLocaleString('ko-KR') + '원' : '없음'}은 관원 탭에서 바꿉니다.</div>` : ''}`;
+       value="${hasCur ? cur.toLocaleString('ko-KR') : ''}" placeholder="예: 150,000">
+     <div class="hint" id="amtPreview">${hasCur ? cur.toLocaleString('ko-KR') + '원' : '금액을 입력하세요'}</div>
+     ${amtMonth ? `<div class="hint">이 달만 적용됩니다. 기본 회비 ${(base !== null && base !== undefined) ? base.toLocaleString('ko-KR') + '원' : '없음'}은 관원 탭에서 바꿉니다.</div>` : ''}`;
   attachX('amtSheet', closeAmtSheet);
   const input = document.getElementById('amtInput');
   const prev = document.getElementById('amtPreview')||null;
@@ -4154,7 +4156,7 @@ function renderAmtSheet(){
   document.getElementById('amtSave').onclick = () => {
     const v = String(input.value).replace(/[^0-9]/g,'');
     const k = amtMonth ? keyAmtM(amtName, amtMonth) : keyAmt(amtName);
-    if(v) LS.setItem(k, v);
+    if(v !== '') LS.setItem(k, String(Number(v)));
     else LS.removeItem(k);
     const wasMonth = !!amtMonth;
     closeAmtSheet();
