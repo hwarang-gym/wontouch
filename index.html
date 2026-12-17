@@ -1236,15 +1236,14 @@ window.IS_STAFF = !!STAFF_LINK;
     const gid = encodeGymId(code);
     activeGymId = gid;
     loadedBuckets.clear();
-    const ym = curYm();
-    const targets = ['core', 'att_' + ym, 'fee_' + ym];
     try{
-      const docs = await Promise.all(targets.map(b => dataCol(gid).doc(b).get()));
-      let hasServerCore = docs[0].exists && docs[0].data() && docs[0].data().d;
-      docs.forEach((snap, idx) => {
-        const b = targets[idx];
+      const qsnap = await dataCol(gid).get();
+      let hasServerCore = false;
+      qsnap.forEach(snap => {
+        const b = snap.id;
         loadedBuckets.add(b);
         if(snap.exists && snap.data() && snap.data().d){
+          if(b === 'core') hasServerCore = true;
           applyBucket(b, snap.data().d);
         }
       });
