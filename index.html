@@ -1565,17 +1565,28 @@ function unhideLeft(name){
   LS.removeItem(keyHidden(name));
   LS.removeItem(keyGone(name));
 }
-/* 삭제: 이름에 엮인 저장값을 모두 지우고, 명단에 다시 나오지 않게 표시합니다. */
+/* 삭제: 이름에 엮인 저장값을 모두 지우고, 실제 관원은 데이터베이스에서 완전히 삭제합니다. */
 function deleteMember(name){
   const keys = [];
   for(let i=0;i<LS.length;i++) keys.push(LS.key(i));
   const whole = [`left|${name}`, `gone|${name}`, `hidden|${name}`, `fee|${name}`, `amt|${name}`,
-                 `mnew|${name}`, `pause|${name}`, `pausedays|${name}`, `birth|${name}`, `phone|${name}`, `rank|${name}`];
+                 `mnew|${name}`, `pause|${name}`, `pausedays|${name}`, `pauselock|${name}`, `feestart|${name}`,
+                 `birth|${name}`, `phone|${name}`, `pin|${name}`, `nosms|${name}`, `addr|${name}`, `addr2|${name}`,
+                 `rank|${name}`, `del|${name}`];
   keys.forEach(k => {
     if(!k) return;
     if(whole.includes(k) || k.indexOf('|' + name + '|') > 0) LS.removeItem(k);
   });
-  LS.setItem(keyDel(name), ymd(new Date()));
+  if(MEMBERS.some(m => m.name === name)) LS.setItem(keyDel(name), ymd(new Date()));
+}
+function cleanLegacyDelMarks(){
+  const memberSet = new Set(MEMBERS.map(m => m.name));
+  const delKeys = [];
+  for(let i=0;i<LS.length;i++){
+    const k = LS.key(i);
+    if(k && k.startsWith('del|') && !memberSet.has(k.slice(4))) delKeys.push(k);
+  }
+  delKeys.forEach(k => LS.removeItem(k));
 }
 const keyNew = name => `mnew|${name}`;
 /* 등록일: 등록할 때 저장된 날짜, 없으면 명단에 적힌 입관일 */
@@ -3277,6 +3288,7 @@ document.getElementById('rankOverlay').addEventListener('click', e => {
 document.getElementById('rankBtn').onclick = openRankSheet;
 
 function renderMembers(){
+  cleanLegacyDelMarks();
   const all = activeMembers();
   const q = (document.getElementById('memSearch')?.value || '').trim();
   const act = q ? all.filter(m => {
@@ -3731,6 +3743,7 @@ function saveReg(){
     LS.removeItem(keyLeft(targetName));
     LS.removeItem(keyGone(targetName));
     LS.removeItem(keyHidden(targetName));
+    LS.removeItem(keyDel(targetName));
     LS.removeItem(keyPause(targetName));
     closeReg();
     showToast(isOverwrite ? '덮어쓰기로 저장되었습니다' : '등록되었습니다');
@@ -4089,6 +4102,7 @@ function saveBulk(){
     if(r.phone) LS.setItem(keyPhone(r.name), r.phone);
     LS.removeItem(keyLeft(r.name));
     LS.removeItem(keyGone(r.name));
+    LS.removeItem(keyDel(r.name));
     LS.removeItem(keyPause(r.name));
   });
   closeBulk();
@@ -4568,6 +4582,7 @@ paintCode();
   function applyExcelRow(targetName, r, isOverwrite){
     const today = ymd(new Date());
     const regDate = r.since || (isOverwrite ? (sinceOf(targetName) || today) : today);
+    LS.removeItem(keyDel(targetName));
     LS.setItem(keyNew(targetName), regDate);
     if(r.birth) LS.setItem(keyBirth(targetName), r.birth);
     else if(isOverwrite) LS.removeItem(keyBirth(targetName));
