@@ -3511,7 +3511,7 @@ function openEditSheet(name){
        <div class="regrow"><span class="lab">이름</span>
          <input class="reginput" id="edName" value="${name}" autocomplete="off"></div>
        <div class="regrow"><span class="lab">생년월일</span>
-         <input class="reginput" id="edBirth" type="text" inputmode="numeric" placeholder="예: 1981-09-03" value="${(LS.getItem(keyBirth(name)) || '').slice(0,10)}"></div>
+         <input class="reginput" id="edBirth" type="text" inputmode="numeric" placeholder="예: 2000-01-01" value="${(LS.getItem(keyBirth(name)) || '').slice(0,10)}"></div>
        <div class="regrow"><span class="lab">연락처</span>
          <input class="reginput" id="edPhone" type="tel" inputmode="tel" placeholder="010-1234-5678" value="${LS.getItem(keyPhone(name)) || ''}" autocomplete="off"></div>
        <div class="regrow"><span class="lab">주소</span>
@@ -3548,7 +3548,7 @@ function openEditSheet(name){
   attachX('editSheet', closeEdit);
   document.getElementById('edSave').onclick = () => saveEdit(name);
 }
-/* 날짜 글자 입력: 1981-09-03(8자리) 또는 810903(6자리) 모두 받습니다.
+/* 날짜 글자 입력: 2000-01-01(8자리) 또는 000101(6자리) 모두 받습니다.
    6자리는 오늘을 넘지 않는 가장 가까운 해로 채웁니다. */
 function parseYmdText(raw){
   const d = (raw || '').replace(/[^0-9]/g,'');
@@ -3590,7 +3590,7 @@ function saveEdit(oldName){
   let birth = '';
   if(rawBirth){
     birth = parseYmdText(rawBirth);
-    if(!birth){ show('생년월일은 1981-09-03 처럼 적어 주세요.'); birthEl.focus(); return; }
+    if(!birth){ show('생년월일은 2000-01-01 처럼 적어 주세요.'); birthEl.focus(); return; }
   }
   if(birth) LS.setItem(keyBirth(newName), birth);
   else LS.removeItem(keyBirth(newName));
@@ -3642,7 +3642,7 @@ function openReg(){
        <div class="regrow"><span class="lab">이름</span>
          <input class="reginput" id="regName" placeholder="이름" autocomplete="off"></div>
        <div class="regrow"><span class="lab">생년월일</span>
-         <input class="reginput" id="regBirth" type="text" inputmode="numeric" placeholder="예: 2016-05-03" autocomplete="off"></div>
+         <input class="reginput" id="regBirth" type="text" inputmode="numeric" placeholder="예: 2000-01-01" autocomplete="off"></div>
        <div class="regrow"><span class="lab">연락처</span>
          <input class="reginput" id="regPhone" type="tel" inputmode="tel" placeholder="010-1234-5678" autocomplete="off"></div>
        <div class="regrow"><span class="lab">주소</span>
@@ -3719,7 +3719,7 @@ function saveReg(){
   if(rawBirth){
     birth = parseYmdText(rawBirth);
     if(!birth){
-      err.textContent = '생년월일은 2016-05-03 처럼 적어 주세요.';
+      err.textContent = '생년월일은 2000-01-01 처럼 적어 주세요.';
       err.style.display = 'block';
       birthEl.focus();
       return;
