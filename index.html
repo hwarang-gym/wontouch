@@ -3657,6 +3657,8 @@ function openReg(){
          <input class="reginput" id="regDay" type="date" value="${ymd(d)}"></div>
        <div class="regrow"><span class="lab">회비</span>
          <input class="reginput" id="regAmt" inputmode="numeric" placeholder="예: 100,000"></div>
+       <div class="regrow"><span class="lab">회비일</span>
+         <input class="reginput" id="regFee" inputmode="numeric" placeholder="비워두면 도장등록일(${d.getDate()}일)"></div>
        <div class="regerr" id="regErr" style="display:none"></div>
        <button class="closebtn" id="regSave" style="background:var(--done);color:#fff;border-color:var(--done)">등록</button>
      </div>`;
@@ -3677,6 +3679,10 @@ function openReg(){
     const d = regPhoneEl.value.replace(/[^0-9]/g,'');
     if(d.length >= 4) regPinEl.value = d.slice(-4);
   });
+  const regFeeEl = document.getElementById('regFee');
+  regFeeEl.addEventListener('input', () => {
+    regFeeEl.value = regFeeEl.value.replace(/[^0-9]/g,'').slice(0,2);
+  });
   attachX('regSheet', closeReg);
   document.getElementById('regSave').onclick = saveReg;
   setTimeout(() => document.getElementById('regName').focus(), 60);
@@ -3690,9 +3696,21 @@ function saveReg(){
   const err = document.getElementById('regErr');
   const dayEl = document.getElementById('regDay');
   const amtEl = document.getElementById('regAmt');
-  /* 도장등록일: 적힌 날짜의 '일'이 회비일이 되고, 등록일도 그 날짜로 남습니다 */
+  /* 도장등록일: 적힌 날짜의 '일'이 회비일 기본값이 되고, 회비일을 따로 적으면 그 날짜로 저장됩니다 */
   const regDate = (dayEl.value || ymd(new Date())).slice(0,10);
-  const day = Math.min(31, Math.max(1, Number(regDate.slice(8,10)) || 1));
+  const feeEl = document.getElementById('regFee');
+  const rawFee = (feeEl?.value || '').trim();
+  let day = Math.min(31, Math.max(1, Number(regDate.slice(8,10)) || 1));
+  if(rawFee){
+    const parsedFee = Number(rawFee.replace(/[^0-9]/g,''));
+    if(!parsedFee || parsedFee < 1 || parsedFee > 31){
+      err.textContent = '회비일은 1일부터 31일 사이로 적어 주세요.';
+      err.style.display = 'block';
+      feeEl.focus();
+      return;
+    }
+    day = parsedFee;
+  }
   const amt = Number(amtEl.value.replace(/[^0-9]/g,'')) || 0;
   const phone = normPhone(document.getElementById('regPhone')?.value);
   const birthEl = document.getElementById('regBirth');
