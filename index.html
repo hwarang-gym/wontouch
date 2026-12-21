@@ -1761,7 +1761,9 @@ function resumeMember(name){
         baseM += 1;
         if(baseM > 12){ baseM = 1; baseY += 1; }
       }
-      const shifted = addCalendarDays(baseY, baseM, feeDayOf(name), days);
+      const curFee = feeDayOf(name);
+      const shifted = addCalendarDays(baseY, baseM, curFee, days);
+      if(shifted.day !== curFee) LS.setItem(keyPrevFee(name), String(curFee));
       LS.setItem(keyFeeD(name), String(shifted.day));
       LS.setItem(keyFeeStart(name), `${shifted.year}-${pad(shifted.month)}`);
       LS.setItem(keyPauseDays(name), String(days));
