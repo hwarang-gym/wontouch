@@ -3404,9 +3404,12 @@ function renderMembers(){
   });
   box.querySelectorAll('[data-leave]').forEach(b=>{
     b.onclick = () => {
-      LS.setItem(keyLeft(b.dataset.leave), ymd(new Date()));
-      LS.removeItem(keyPause(b.dataset.leave));
-      renderMembers(); renderAtt();
+      const nm = b.dataset.leave;
+      askConfirm('퇴관으로 이동하시겠습니까?', () => {
+        LS.setItem(keyLeft(nm), ymd(new Date()));
+        LS.removeItem(keyPause(nm));
+        renderMembers(); renderAtt();
+      }, '수락');
     };
   });
   box.querySelectorAll('[data-back]').forEach(b=>{
