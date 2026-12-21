@@ -494,6 +494,9 @@
   .dcell.here{border-color:var(--done);background:rgba(47,107,94,.10);color:var(--ink)}
   .dcell .v{color:var(--done);font-weight:900;font-size:16px}
   .dcell .pp{font-size:12px;color:var(--done);font-weight:800}
+  .dcell.prevfee{border-color:rgba(128,122,112,.35);background:rgba(128,122,112,.17)}
+  .dcell.prevfee > span:first-child{opacity:.6}
+  .dcell.prevfee .pf{font-size:8px;font-weight:800;color:var(--ink-2);opacity:.8;line-height:1.05;letter-spacing:-.05em;white-space:nowrap;margin-top:1px}
   .amtinput{
     width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);
     background:var(--paper);color:var(--ink);font-family:Jua,sans-serif;font-size:24px;
@@ -722,6 +725,50 @@
   .reginput.ro{display:flex;align-items:center;background:var(--paper);color:var(--ink);letter-spacing:.02em}
   /* ── 현급 ── */
   .rankbar{display:flex;justify-content:flex-end;gap:6px;margin:0 0 8px}
+  /* ── 상담일지 타임라인 ── */
+  .rankbar .noteopen{margin-right:auto}
+  #noteSheet{max-width:520px;width:100%;display:flex;flex-direction:column;max-height:84dvh;overflow:hidden;padding:14px}
+  #noteSheet .head{margin-bottom:8px}
+  .note-tabs{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:3px;margin:0 0 8px}
+  .note-tabs button{flex:1;border:0;background:transparent;color:var(--ink-2);font-family:inherit;font-weight:800;font-size:15.5px;padding:8px 0;border-radius:8px;cursor:pointer}
+  .note-tabs button.on{background:var(--ink);color:var(--paper)}
+  @media (prefers-color-scheme:dark){.note-tabs button.on{color:#14161d}}
+  .note-search{margin:0 0 8px;padding:10px 11px 10px 12px;font-size:16px;border-radius:10px}
+  .note-search::-webkit-search-cancel-button{cursor:pointer}
+  .note-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+  .note-nav .label{flex:1;text-align:center;font-family:Jua,sans-serif;font-size:19px;color:var(--ink);white-space:nowrap}
+  .note-list{flex:1;min-height:150px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:12px 8px 2px;-webkit-overflow-scrolling:touch}
+  .note-empty{color:var(--ink-2);font-size:14.5px;font-weight:700;text-align:center;padding:30px 8px;line-height:1.6}
+  .note-item{display:grid;grid-template-columns:82px 14px minmax(0,1fr);gap:3px;padding:0 0 12px}
+  .note-time{align-self:start;border:0;background:transparent;color:var(--ink);font-family:inherit;font-weight:800;font-size:12px;line-height:1.3;letter-spacing:-.1px;padding:5px 2px 4px 0;text-align:right;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .note-time .nt{display:block}
+  .note-time:active{color:var(--done)}
+  .note-rail{position:relative}
+  .note-rail::before{content:'';position:absolute;left:50%;top:0;bottom:-12px;width:2px;background:var(--line);transform:translateX(-50%)}
+  .note-item:last-child .note-rail::before{bottom:0}
+  .note-dot{position:absolute;left:50%;top:8px;width:10px;height:10px;border-radius:50%;background:var(--done);transform:translateX(-50%);box-shadow:0 0 0 2px var(--paper)}
+  .note-bubble{background:var(--paper-2);border:1px solid var(--line);border-radius:12px;padding:8px 10px 5px;min-width:0}
+  .note-text{font-size:15.5px;font-weight:700;color:var(--ink);line-height:1.45;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+  .note-meta{display:flex;justify-content:flex-end;gap:4px;margin-top:4px}
+  .note-act{border:1px solid var(--line);background:var(--paper);color:var(--ink-2);border-radius:6px;font-family:inherit;font-size:11px;font-weight:800;line-height:1.2;padding:2px 6px;cursor:pointer}
+  .note-act.del{color:var(--seal);border-color:var(--seal)}
+  .note-editor{margin-top:6px;padding-top:8px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
+  .note-editor input[type=date]{width:100%;min-width:0;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-family:inherit;font-size:15.5px;font-weight:800;padding:9px 10px;outline:none}
+  .note-editor input[type=date]:focus,.note-tsel:focus{border-color:var(--done)}
+  .note-trow{display:flex;align-items:center;gap:6px}
+  .note-tsel{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-family:inherit;font-size:17px;font-weight:800;padding:8px 6px;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none;outline:none}
+  .note-tcolon{font-weight:800;font-size:17px;color:var(--ink)}
+  .note-ebtns{display:flex;gap:6px;align-items:center}
+  .note-ebtns .savebtn{flex:1;width:auto;margin:0;padding:9px 10px;font-size:15px}
+  .note-ebtns .mini{flex:0 0 auto;padding:7px 14px;font-size:14px}
+  .note-editor textarea{width:100%;min-height:64px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-family:inherit;font-size:15.5px;font-weight:700;padding:9px 10px;outline:none;resize:vertical}
+  .note-inputbar{display:flex;gap:6px;align-items:stretch;margin-top:8px}
+  .note-inputbar textarea{flex:1;min-width:0;min-height:46px;max-height:96px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-family:inherit;font-size:15.5px;font-weight:700;padding:11px 12px;outline:none;resize:none;line-height:1.35}
+  .note-inputbar textarea:focus{border-color:var(--done)}
+  .note-add{flex:0 0 auto;border:1px solid var(--done);background:var(--done);color:#fff;border-radius:12px;font-family:inherit;font-weight:900;font-size:15.5px;padding:0 16px;cursor:pointer}
+  .note-add:active{opacity:.85}
+  .note-hint{font-size:12px;color:var(--ink-2);font-weight:700;margin:6px 2px 0;text-align:center}
+  .note-hint b{color:var(--done)}
   .confirmbtns{display:flex;gap:8px;margin-top:14px}
   .confirmbtns button{flex:1;margin:0}
   .ptimerow{display:flex;align-items:center;gap:8px;margin:16px 0 8px}
@@ -970,7 +1017,7 @@
       <button class="addbtn" id="memAdd">관원 등록</button>
     </div>
     <input class="search" id="memSearch" type="search" placeholder="관원 이름 검색" autocomplete="off">
-    <div class="rankbar"><button class="mini" id="rankBtn">승급현황</button></div>
+    <div class="rankbar"><button class="mini noteopen" id="noteBtn">상담일지타임라인</button><button class="mini" id="rankBtn">승급현황</button></div>
     <div class="board" id="memList"></div>
   </section>
 
@@ -1005,6 +1052,7 @@
 <div class="overlay" id="infoOverlay"><div class="sheet" id="infoSheet"></div></div>
 <div class="overlay" id="rankOverlay"><div class="sheet" id="rankSheet"></div></div>
 <div class="overlay" id="ptimeOverlay"><div class="sheet" id="ptimeSheet"></div></div>
+<div class="overlay" id="noteOverlay"><div class="sheet" id="noteSheet"></div></div>
 <div class="overlay" id="confirmOverlay"><div class="sheet" id="confirmSheet"></div></div>
 <div class="overlay" id="addrOverlay"><div class="sheet" id="addrSheet"></div></div>
 
@@ -1518,6 +1566,7 @@ const keyPay = (name, m) => `pay|${name}|${m}`;
 const keyAtt = (name, day) => `att|${name}|${day}`;
 const keyLeft = name => `left|${name}`;
 const keyFeeD = name => `fee|${name}`;
+const keyPrevFee = name => `prevfee|${name}`;
 const keyAmt = name => `amt|${name}`;
 const keyAmtM = (name, mkey) => `amtm|${name}|${mkey}`;
 function feeAmtOf(name){
@@ -1547,6 +1596,11 @@ function feeDayOf(name){
   const m = allMembers().find(x => x.name === name);
   return m ? m.feeDay : 1;
 }
+function prevFeeDayOf(name){
+  const v = LS.getItem(keyPrevFee(name));
+  const n = v ? Number(v) : 0;
+  return (n >= 1 && n <= 31) ? n : 0;
+}
 const isLeft = name => LS.getItem(keyLeft(name)) !== null;
 const keyGone = name => `gone|${name}`;
 const keyHidden = name => `hidden|${name}`;
@@ -1572,7 +1626,7 @@ function deleteMember(name){
   const whole = [`left|${name}`, `gone|${name}`, `hidden|${name}`, `fee|${name}`, `amt|${name}`,
                  `mnew|${name}`, `pause|${name}`, `pausedays|${name}`, `pauselock|${name}`, `feestart|${name}`,
                  `birth|${name}`, `phone|${name}`, `pin|${name}`, `nosms|${name}`, `addr|${name}`, `addr2|${name}`,
-                 `rank|${name}`, `del|${name}`];
+                 `rank|${name}`, `del|${name}`, `prevfee|${name}`];
   keys.forEach(k => {
     if(!k) return;
     if(whole.includes(k) || k.indexOf('|' + name + '|') > 0) LS.removeItem(k);
@@ -3287,6 +3341,324 @@ document.getElementById('rankOverlay').addEventListener('click', e => {
 });
 document.getElementById('rankBtn').onclick = openRankSheet;
 
+/* ── 상담일지 타임라인 ── */
+const NOTE_DAYS = ['일','월','화','수','목','금','토'];
+const keyNote = id => `note|${id}`;
+function notePad(n){ return String(n).padStart(2,'0'); }
+function noteDateStr(d){ return `${d.getFullYear()}-${notePad(d.getMonth()+1)}-${notePad(d.getDate())}`; }
+function noteTimeStr(d){ return `${notePad(d.getHours())}:${notePad(d.getMinutes())}`; }
+function parseNoteVal(v){
+  if(!v) return null;
+  try{
+    const o = JSON.parse(v);
+    if(o && typeof o.t === 'string'){
+      const m = o.t.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+      if(m) return { t:`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}`, m:String(o.m == null ? '' : o.m) };
+    }
+  }catch(e){}
+  return null;
+}
+function noteParts(t){
+  const m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if(!m) return null;
+  return { y:+m[1], mo:+m[2], d:+m[3], hh:m[4], mm:m[5], ds:`${m[1]}-${m[2]}-${m[3]}` };
+}
+function allNotes(){
+  const out = [];
+  for(let i = 0; i < LS.length; i++){
+    const k = LS.key(i);
+    if(!k || k.indexOf('note|') !== 0) continue;
+    const n = parseNoteVal(LS.getItem(k));
+    if(n) out.push({ id:k.slice(5), key:k, t:n.t, m:n.m });
+  }
+  out.sort((a,b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
+  return out;
+}
+function saveNote(id, t, m){ LS.setItem(keyNote(id), JSON.stringify({ t, m })); }
+let noteMode = 'day';
+let noteAnchor = new Date();
+let noteEditId = null;
+let noteTextId = null;
+let noteDraft = '';
+let noteFocusId = null;
+let noteSearch = '';
+function noteWeekStart(d){
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+  return x;
+}
+function noteAddDays(d, n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function noteShiftMonth(d, n){ const y = d.getFullYear(), m = d.getMonth() + n; const last = new Date(y, m + 1, 0).getDate(); return new Date(y, m, Math.min(d.getDate(), last)); }
+function noteRange(){
+  const a = noteAnchor;
+  if(noteMode === 'day'){
+    const ds = noteDateStr(a);
+    return { from:ds, to:ds, label:`${a.getFullYear()}.${notePad(a.getMonth()+1)}.${notePad(a.getDate())} (${NOTE_DAYS[a.getDay()]})` };
+  }
+  if(noteMode === 'week'){
+    const s = noteWeekStart(a), e = noteAddDays(s, 6);
+    const label = s.getFullYear() !== e.getFullYear()
+      ? `${s.getFullYear()}.${notePad(s.getMonth()+1)}.${notePad(s.getDate())} ~ ${e.getFullYear()}.${notePad(e.getMonth()+1)}.${notePad(e.getDate())}`
+      : `${notePad(s.getMonth()+1)}.${notePad(s.getDate())} ~ ${notePad(e.getMonth()+1)}.${notePad(e.getDate())}`;
+    return { from:noteDateStr(s), to:noteDateStr(e), label };
+  }
+  const y = a.getFullYear(), mo = a.getMonth();
+  return { from:noteDateStr(new Date(y, mo, 1)), to:noteDateStr(new Date(y, mo + 1, 0)), label:`${y}년 ${mo + 1}월` };
+}
+function notesInRange(){
+  const r = noteRange();
+  return allNotes().filter(n => { const ds = n.t.slice(0,10); return ds >= r.from && ds <= r.to; });
+}
+function noteSearchQ(){ return noteSearch.trim().toLowerCase(); }
+function notesForView(){
+  const q = noteSearchQ();
+  if(q) return allNotes().filter(n => n.m.toLowerCase().includes(q));
+  return notesInRange();
+}
+function noteTimeHtml(n){
+  const p = noteParts(n.t);
+  return `<span class="nt">${notePad(p.mo)}/${notePad(p.d)}/${p.hh}:${p.mm}</span>`;
+}
+function closeNoteSheet(){ document.getElementById('noteOverlay').classList.remove('on'); }
+function openNoteSheet(){
+  noteMode = 'day';
+  noteAnchor = new Date();
+  noteEditId = null; noteTextId = null; noteDraft = ''; noteFocusId = null; noteSearch = '';
+  document.getElementById('noteOverlay').classList.add('on');
+  renderNoteSheet();
+}
+function noteItemHtml(n){
+  const p = noteParts(n.t);
+  const editingTime = noteEditId === n.id;
+  const editingText = noteTextId === n.id;
+  const hhOpts = Array.from({length:24}, (_, i) => notePad(i));
+  const mmOpts = Array.from({length:60}, (_, i) => notePad(i));
+  const body = editingText
+    ? `<textarea id="noteTextEdit" rows="3">${esc(n.m)}</textarea>
+       <div class="note-ebtns" style="margin-top:6px"><button type="button" class="savebtn" id="noteTextSave">저장</button><button type="button" class="mini" id="noteTextCancel">취소</button></div>`
+    : `<div class="note-text">${esc(n.m)}</div>
+       <div class="note-meta">
+         <button type="button" class="note-act" data-nedit="${esc(n.id)}">수정</button>
+         <button type="button" class="note-act del" data-ndel="${esc(n.id)}">삭제</button>
+       </div>`;
+  const editor = editingTime
+    ? `<div class="note-editor">
+         <input type="date" id="noteEditDate" value="${p.ds}" aria-label="날짜">
+         <div class="note-trow">
+           <select id="noteEditH" class="note-tsel" aria-label="시">${hhOpts.map(h => `<option value="${h}"${h === p.hh ? ' selected' : ''}>${h}</option>`).join('')}</select>
+           <span class="note-tcolon">:</span>
+           <select id="noteEditM" class="note-tsel" aria-label="분">${mmOpts.map(m => `<option value="${m}"${m === p.mm ? ' selected' : ''}>${m}</option>`).join('')}</select>
+         </div>
+         <div class="note-ebtns"><button type="button" class="savebtn" id="noteTimeSave">저장</button><button type="button" class="mini" id="noteTimeCancel">취소</button></div>
+       </div>`
+    : '';
+  return `<div class="note-item${noteFocusId === n.id ? ' focus' : ''}" data-nid="${esc(n.id)}">
+    <button type="button" class="note-time" data-longtime="${esc(n.id)}" title="길게 눌러 날짜·시간 수정">${noteTimeHtml(n)}</button>
+    <div class="note-rail"><span class="note-dot"></span></div>
+    <div class="note-bubble">${body}${editor}</div>
+  </div>`;
+}
+function noteItemsHtml(list){
+  if(list.length) return list.map(noteItemHtml).join('');
+  if(noteSearchQ()) return `<div class="note-empty">검색 결과가 없습니다.</div>`;
+  return `<div class="note-empty">${noteMode === 'day' ? '이 날' : noteMode === 'week' ? '이 주' : '이 달'}에 등록된 상담일지가 없습니다.<br>아래에 상담 내용을 입력해 등록해 보세요.</div>`;
+}
+function noteNavHtml(list){
+  if(noteSearchQ()){
+    return `<div class="note-nav"><div class="label" id="noteLabel">검색 결과 ${list.length}건</div></div>`;
+  }
+  const r = noteRange();
+  return `<div class="note-nav">
+       <button type="button" class="navbtn" id="notePrev" aria-label="이전">‹</button>
+       <div class="label" id="noteLabel">${r.label}</div>
+       <button type="button" class="navbtn" id="noteNext" aria-label="다음">›</button>
+     </div>`;
+}
+function bindNoteListEvents(box){
+  /* 시각을 0.5초 길게 누르면 날짜·시간 입력이 열립니다 */
+  box.querySelectorAll('[data-longtime]').forEach(el => {
+    let timer = null, fired = false;
+    const id = el.dataset.longtime;
+    const start = () => {
+      fired = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null; fired = true;
+        noteEditId = id; noteTextId = null; noteFocusId = id;
+        renderNoteSheet(true);
+      }, 500);
+    };
+    const end = () => { if(timer){ clearTimeout(timer); timer = null; } };
+    el.addEventListener('pointerdown', e => { e.preventDefault(); start(); });
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('pointerleave', end);
+    el.addEventListener('click', e => { if(fired){ fired = false; e.preventDefault(); } });
+  });
+
+  const timeSave = document.getElementById('noteTimeSave');
+  if(timeSave) timeSave.onclick = () => {
+    const id = noteEditId;
+    const cur = allNotes().find(x => x.id === id);
+    if(!cur){ noteEditId = null; renderNoteSheet(true); return; }
+    const dv = (document.getElementById('noteEditDate').value || '').trim();
+    const hv = document.getElementById('noteEditH').value;
+    const mv = document.getElementById('noteEditM').value;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dv)){ showToast('날짜를 골라 주세요'); return; }
+    saveNote(id, `${dv}T${hv}:${mv}`, cur.m);
+    noteEditId = null; noteTextId = null; noteFocusId = id;
+    renderNoteSheet(true);
+    const moved = notesForView().some(x => x.id === id);
+    showToast(moved ? '시각을 수정했습니다' : `${dv.slice(5,7)}/${dv.slice(8,10)} ${hv}:${mv}로 옮겼습니다`);
+  };
+  const timeCancel = document.getElementById('noteTimeCancel');
+  if(timeCancel) timeCancel.onclick = () => { noteEditId = null; noteFocusId = null; renderNoteSheet(true); };
+
+  box.querySelectorAll('[data-nedit]').forEach(b => {
+    b.onclick = () => { noteTextId = b.dataset.nedit; noteEditId = null; noteFocusId = b.dataset.nedit; renderNoteSheet(true); };
+  });
+  const textSave = document.getElementById('noteTextSave');
+  if(textSave) textSave.onclick = () => {
+    const id = noteTextId;
+    const cur = allNotes().find(x => x.id === id);
+    const el = document.getElementById('noteTextEdit');
+    const val = el ? el.value.trim() : '';
+    if(!cur){ noteTextId = null; renderNoteSheet(true); return; }
+    if(!val){ showToast('내용을 입력해 주세요'); if(el) el.focus(); return; }
+    saveNote(id, cur.t, val);
+    noteTextId = null; noteFocusId = id;
+    renderNoteSheet(true);
+    showToast('내용을 수정했습니다');
+  };
+  const textCancel = document.getElementById('noteTextCancel');
+  if(textCancel) textCancel.onclick = () => { noteTextId = null; noteFocusId = null; renderNoteSheet(true); };
+
+  box.querySelectorAll('[data-ndel]').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.ndel;
+      const cur = allNotes().find(x => x.id === id);
+      if(!cur) return;
+      const p = noteParts(cur.t);
+      const preview = cur.m.length > 40 ? cur.m.slice(0, 40) + '…' : cur.m;
+      askConfirm(`상담일지를 삭제할까요?\n${notePad(p.mo)}/${notePad(p.d)} ${p.hh}:${p.mm} · ${esc(preview)}`, () => {
+        LS.removeItem(keyNote(id));
+        if(noteEditId === id) noteEditId = null;
+        if(noteTextId === id) noteTextId = null;
+        renderNoteSheet(true);
+        showToast('삭제되었습니다');
+      });
+    };
+  });
+}
+function renderNoteSheet(keepDraft){
+  const box = document.getElementById('noteSheet');
+  if(!box) return;
+  if(keepDraft){
+    const cur = document.getElementById('noteInput');
+    if(cur) noteDraft = cur.value;
+  }
+  const list = notesForView();
+  box.innerHTML =
+    `<div class="head"><h3>상담일지 타임라인</h3></div>
+     <div class="note-tabs">
+       <button type="button" data-nmode="day" class="${noteMode === 'day' ? 'on' : ''}">일별</button>
+       <button type="button" data-nmode="week" class="${noteMode === 'week' ? 'on' : ''}">주별</button>
+       <button type="button" data-nmode="month" class="${noteMode === 'month' ? 'on' : ''}">월별</button>
+     </div>
+     <input class="search note-search" id="noteSearchInput" type="search" placeholder="상담 내용 키워드 검색" autocomplete="off" aria-label="상담 내용 키워드 검색" value="${esc(noteSearch)}">
+     <div id="noteNavWrap">${noteNavHtml(list)}</div>
+     <div class="note-list" id="noteList">${noteItemsHtml(list)}</div>
+     <div class="note-inputbar">
+       <textarea id="noteInput" rows="1" placeholder="상담 내용을 입력하세요">${esc(noteDraft)}</textarea>
+       <button type="button" class="note-add" id="noteAdd">등록</button>
+     </div>
+     <div class="note-hint">시각을 <b>길게 누르면</b> 날짜·시간을 바꿀 수 있습니다.</div>`;
+
+  attachX('noteSheet', closeNoteSheet);
+  const xb = box.querySelector('.head .xbtn');
+  if(xb){ xb.textContent = '×'; xb.setAttribute('aria-label', '닫기'); xb.title = '닫기'; }
+
+  box.querySelectorAll('[data-nmode]').forEach(b => {
+    b.onclick = () => {
+      noteMode = b.dataset.nmode;
+      noteSearch = '';
+      noteEditId = null; noteTextId = null; noteFocusId = null;
+      renderNoteSheet(true);
+    };
+  });
+  const prevBtn = document.getElementById('notePrev');
+  if(prevBtn) prevBtn.onclick = () => {
+    if(noteMode === 'day') noteAnchor = noteAddDays(noteAnchor, -1);
+    else if(noteMode === 'week') noteAnchor = noteAddDays(noteAnchor, -7);
+    else noteAnchor = noteShiftMonth(noteAnchor, -1);
+    noteEditId = null; noteTextId = null; noteFocusId = null;
+    renderNoteSheet(true);
+  };
+  const nextBtn = document.getElementById('noteNext');
+  if(nextBtn) nextBtn.onclick = () => {
+    if(noteMode === 'day') noteAnchor = noteAddDays(noteAnchor, 1);
+    else if(noteMode === 'week') noteAnchor = noteAddDays(noteAnchor, 7);
+    else noteAnchor = noteShiftMonth(noteAnchor, 1);
+    noteEditId = null; noteTextId = null; noteFocusId = null;
+    renderNoteSheet(true);
+  };
+
+  /* 키워드 검색: 입력 중에는 검색창을 다시 그리지 않고 아래 결과 안내줄과 목록만 갱신 */
+  const searchInput = document.getElementById('noteSearchInput');
+  if(searchInput){
+    const onSearch = () => {
+      noteSearch = searchInput.value;
+      noteEditId = null; noteTextId = null; noteFocusId = null;
+      const l = notesForView();
+      const navWrap = document.getElementById('noteNavWrap');
+      const listEl = document.getElementById('noteList');
+      if(navWrap) navWrap.innerHTML = noteNavHtml(l);
+      if(listEl){ listEl.innerHTML = noteItemsHtml(l); listEl.scrollTop = 0; }
+      bindNoteListEvents(box);
+    };
+    searchInput.addEventListener('input', onSearch);
+    searchInput.addEventListener('search', onSearch);
+  }
+
+  bindNoteListEvents(box);
+
+  const addNote = () => {
+    const el = document.getElementById('noteInput');
+    const val = (el ? el.value : '').trim();
+    if(!val){ showToast('상담 내용을 입력해 주세요'); if(el) el.focus(); return; }
+    const now = new Date();
+    const id = 'n' + now.getTime().toString(36) + Math.random().toString(36).slice(2, 6);
+    saveNote(id, `${noteDateStr(now)}T${noteTimeStr(now)}`, val);
+    noteAnchor = now;
+    noteEditId = null; noteTextId = null; noteFocusId = id; noteDraft = '';
+    renderNoteSheet();
+    showToast('상담일지를 등록했습니다');
+  };
+  document.getElementById('noteAdd').onclick = addNote;
+  const input = document.getElementById('noteInput');
+  if(input) input.addEventListener('keydown', e => {
+    if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); addNote(); }
+  });
+
+  /* 목록 스크롤: 수정 중인 항목이 있으면 그곳으로, 아니면 검색 중에는 맨 위, 평소에는 맨 아래(최신)로 */
+  const lst = document.getElementById('noteList');
+  if(lst){
+    const f = lst.querySelector('.note-item.focus');
+    if(f){
+      const fr = f.getBoundingClientRect(), lr = lst.getBoundingClientRect();
+      lst.scrollTop += (fr.top - lr.top) - 36;
+    }else if(noteSearchQ()){
+      lst.scrollTop = 0;
+    }else{
+      lst.scrollTop = lst.scrollHeight;
+    }
+  }
+}
+document.getElementById('noteOverlay').addEventListener('click', e => {
+  if(e.target.id === 'noteOverlay') closeNoteSheet();
+});
+document.getElementById('noteBtn').onclick = openNoteSheet;
+
 function renderMembers(){
   cleanLegacyDelMarks();
   const all = activeMembers();
@@ -3473,7 +3845,7 @@ function renderMembers(){
 /* ── 관원 정보 수정 (명단 줄 길게 누르기) ── */
 function renameKeys(oldName, newName){
   const withBar = ['pay|','payon|','att|','amtm|','paym|','etc|','cert|','certdate|'];
-  const whole = ['left|','fee|','feestart|','amt|','gone|','hidden|','mnew|','pause|','pausedays|','pauselock|','birth|','phone|','addr|','addr2|','pin|','nosms|','rank|','cert|','certdate|'];
+  const whole = ['left|','fee|','prevfee|','feestart|','amt|','gone|','hidden|','mnew|','pause|','pausedays|','pauselock|','birth|','phone|','addr|','addr2|','pin|','nosms|','rank|','cert|','certdate|'];
   const keys = [];
   for(let i=0;i<LS.length;i++) keys.push(LS.key(i));
   keys.forEach(k => {
@@ -4133,22 +4505,28 @@ function saveBulk(){
 }
 
 let feeName = null;
+let feeHereClicks = 0;
 function openFeeSheet(name){
   feeName = name;
+  feeHereClicks = 0;
   document.getElementById('feeOverlay').classList.add('on');
   renderFeeSheet();
 }
 function closeFeeSheet(){
   document.getElementById('feeOverlay').classList.remove('on');
   feeName = null;
+  feeHereClicks = 0;
 }
 function renderFeeSheet(){
+  feeHereClicks = 0;
   const box = document.getElementById('feeSheet');
   const cur = feeDayOf(feeName);
+  const prev = prevFeeDayOf(feeName);
   let cells = '';
   for(let d=1; d<=31; d++){
-    cells += `<button class="dcell ${d===cur?'here':''}" data-d="${d}" style="cursor:pointer">` +
-      `<span>${d}</span>${d===cur ? '<span class="v">✓</span>' : ''}</button>`;
+    const isPrev = d !== cur && d === prev;
+    cells += `<button class="dcell ${d===cur?'here':''}${isPrev?' prevfee':''}" data-d="${d}" style="cursor:pointer">` +
+      `<span>${d}</span>${d===cur ? '<span class="v">✓</span>' : (isPrev ? '<span class="pf">이전회비일</span>' : '')}</button>`;
   }
   box.innerHTML =
     `<div class="head"><h3>${feeName} · 회비일</h3></div>
@@ -4157,7 +4535,34 @@ function renderFeeSheet(){
      `;
   box.querySelectorAll('[data-d]').forEach(b=>{
     b.onclick = () => {
-      LS.setItem(keyFeeD(feeName), b.dataset.d);
+      const chosen = b.dataset.d;
+      if(chosen === 'none'){
+        LS.setItem(keyFeeD(feeName), 'none');
+        LS.removeItem(keyPrevFee(feeName));
+        closeFeeSheet();
+        renderMembers();
+        renderFee();
+        return;
+      }
+      const curNow = feeDayOf(feeName);
+      if(Number(chosen) === curNow){
+        if(prevFeeDayOf(feeName)){
+          feeHereClicks++;
+          if(feeHereClicks >= 3){
+            feeHereClicks = 0;
+            LS.removeItem(keyPrevFee(feeName));
+            showToast('이전회비일 표시를 지웠습니다');
+            renderFeeSheet();
+          }
+        } else {
+          closeFeeSheet();
+        }
+        return;
+      }
+      feeHereClicks = 0;
+      if(curNow) LS.setItem(keyPrevFee(feeName), String(curNow));
+      else LS.removeItem(keyPrevFee(feeName));
+      LS.setItem(keyFeeD(feeName), chosen);
       LS.removeItem(keyFeeStart(feeName));
       closeFeeSheet();
       renderMembers();
