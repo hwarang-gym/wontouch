@@ -668,13 +668,13 @@
 
   /* ── 간이 출석부 (A4 한 장에 20명, 나이순) ── */
   #ppPaper .ps-page .ps-head,#printSheet .ps-page .ps-head,#simpleBox .ps-page .ps-head{
-    display:flex;justify-content:space-between;align-items:flex-end;gap:8px;
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
     border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px;position:relative;
   }
   #ppPaper .ps-page .ps-head .mon,#printSheet .ps-page .ps-head .mon,#simpleBox .ps-page .ps-head .mon{
-    position:absolute;left:50%;top:-24px;transform:translateX(-50%);
-    font-family:Jua,Pretendard,sans-serif;font-size:46px;font-weight:400;color:#000;
-    white-space:nowrap;line-height:1;
+    position:static;transform:none;
+    font-family:Jua,Pretendard,sans-serif;font-size:28px;font-weight:400;color:#000;
+    white-space:nowrap;line-height:1.05;text-align:center;flex:0 0 auto;
   }
   #ppPaper .ps-page h1,#printSheet .ps-page h1,#simpleBox .ps-page h1{
     font-family:Jua,Pretendard,sans-serif;font-size:17px;margin:0;line-height:1.25;
