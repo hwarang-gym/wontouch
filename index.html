@@ -1950,9 +1950,9 @@ function buildPrintFee(){
      </div>
      <div class="ps-page auto" style="break-before:page;page-break-before:always">
      <h2>납부 완료 ${paid.length}명 · 합계 ${fmt(paidSum)}</h2>
-     <table><thead><tr><th>이름</th><th class="num">납부일</th><th class="num">금액</th></tr></thead><tbody>
-     ${paid.map(r => `<tr class="paid"><td>${r.name}</td><td class="num">${(r.on || `${mkey}-${pad(r.dueDay)}`).slice(5).replace('-','/')}</td><td class="num">${fmt(r.amt)}</td></tr>`).join('')
-       || '<tr><td colspan="3">납부 완료가 없습니다.</td></tr>'}
+     <table><thead><tr><th>이름</th><th class="num">납부일</th><th>결제수단</th><th class="num">금액</th></tr></thead><tbody>
+     ${paid.map(r => { const mLabel = payMethodLabel(r.name, mkey); const methTxt = (mLabel && mLabel !== '✓' && mLabel !== '결제수단') ? mLabel : '-'; return `<tr class="paid"><td>${r.name}</td><td class="num">${(r.on || `${mkey}-${pad(r.dueDay)}`).slice(5).replace('-','/')}</td><td>${esc(methTxt)}</td><td class="num">${fmt(r.amt)}</td></tr>`; }).join('')
+       || '<tr><td colspan="4">납부 완료가 없습니다.</td></tr>'}
      </tbody></table>
      <h2>미납 ${unpaid.length}명 · 예정 합계 ${fmt(unpaidSum)}</h2>
      <table><thead><tr><th>이름</th><th class="num">회비일</th><th class="num">금액</th></tr></thead><tbody>
