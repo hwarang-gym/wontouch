@@ -710,7 +710,21 @@
   }
   /* 학년(초1~고3·일반)이 바뀌는 줄에 진한 가로줄 */
   #ppPaper table.psatt tr.gsep td,#printSheet table.psatt tr.gsep td,#simpleBox table.psatt tr.gsep td{
-    border-top:1.8px solid #333;
+    border-top:2.5px solid #000 !important;
+  }
+  /* 굵은 줄 바로 위·아래 맨 앞 번호 칸 왼쪽에 학년 표기 (줄 높이를 늘리지 않게 칸 안에 겹쳐 놓음) */
+  #ppPaper table.psatt td.no,#printSheet table.psatt td.no,#simpleBox table.psatt td.no{
+    position:relative;
+  }
+  #ppPaper table.psatt td.no .glab,#printSheet table.psatt td.no .glab,#simpleBox table.psatt td.no .glab{
+    position:absolute;left:3px;top:auto;right:auto;width:auto;text-align:left;
+    font-size:8px;line-height:1;font-weight:800;color:#000;letter-spacing:-.2px;
+  }
+  #ppPaper table.psatt td.no .glab.gt,#printSheet table.psatt td.no .glab.gt,#simpleBox table.psatt td.no .glab.gt{top:1px}
+  #ppPaper table.psatt td.no .glab.gb,#printSheet table.psatt td.no .glab.gb,#simpleBox table.psatt td.no .glab.gb{bottom:1px}
+  /* 번호 숫자는 표기와 겹치지 않게 조금 오른쪽으로 */
+  #ppPaper table.psatt td.no .seq,#printSheet table.psatt td.no .seq,#simpleBox table.psatt td.no .seq{
+    position:relative;left:9px;
   }
   #simpleBox{max-width:100%}
   #simpleBox .ps-page{
@@ -2581,6 +2595,13 @@ const GRADE_TABS = [
   ['el','초저학년'],['eh','초고학년'],
   ['mid','중등부'],['high','고등부'],['gen','일반부'],
 ];
+/* 학년 코드(e1~e6·m1~m3·h1~h3·gen·none)를 간이 출석부에 쓰는 한글로 */
+function gradeLabelOf(g){
+  if(g === 'gen') return '일반';
+  if(g === 'none') return '미취학';
+  const p = g && g[0] === 'e' ? '초' : g && g[0] === 'm' ? '중' : g && g[0] === 'h' ? '고' : '';
+  return p ? p + g.slice(1) : '';
+}
 /* 세부 학년(초1~고3)을 위 탭의 묶음으로 바꿉니다 */
 function gradeGroup(g){
   if(g === 'gen') return 'gen';
@@ -3141,12 +3162,15 @@ function buildSimplePages(){
     const wds = Array.from({length:days}, (_,i) => new Date(attY, attM, i+1).getDay());
     const dcls = (w, i) => (w === 0 || hols.has(`${attY}-${pad(attM+1)}-${pad(i+1)}`)) ? 'sun' : (w === 6 ? 'sat' : '');
     const cols = wds.map((w,i) => `<th class="${dcls(w,i)}">${i+1}</th>`).join('');
-    let prevGrade = null;
+    const rowGrades = g.rows.map(r => schoolGradeOf(r.birth));
     const body = g.rows.map((r, ri) => {
       seq++;
-      const gradeCode = schoolGradeOf(r.birth);
-      const sep = ri > 0 && gradeCode !== prevGrade;   /* 학년이 바뀌는 줄은 진하게 */
-      prevGrade = gradeCode;
+      const gradeCode = rowGrades[ri];
+      const sep = ri > 0 && gradeCode !== rowGrades[ri-1];   /* 학년이 바뀌는 줄은 진하게 */
+      /* 굵은 줄 바로 아래 줄은 번호 칸 위쪽에, 바로 윗줄은 번호 칸 아래쪽에 그 줄의 학년을 씁니다.
+         한 학년에 1명뿐이면 한 줄이 위·아래를 같이 맡으므로 두 표기가 함께 놓입니다. */
+      const labTop = sep ? gradeLabelOf(gradeCode) : '';
+      const labBot = (ri + 1 < rowGrades.length && rowGrades[ri+1] !== gradeCode) ? gradeLabelOf(gradeCode) : '';
       let cnt = 0;
       const cells = Array.from({length:days}, (_,i) => {
         const has = attParts(r.name, `${mkey}-${pad(i+1)}`).length > 0;
@@ -3154,7 +3178,7 @@ function buildSimplePages(){
         return `<td class="dy ${dcls(wds[i], i)}">${has ? '✓' : ''}</td>`;
       }).join('');
       const age = ageOf(r.birth);
-      return `<tr class="${sep ? 'gsep' : ''}"><td class="no">${seq}</td>
+      return `<tr class="${sep ? 'gsep' : ''}"><td class="no">${labTop ? `<span class="glab gt">${labTop}</span>` : ''}${labBot ? `<span class="glab gb">${labBot}</span>` : ''}<span class="seq">${seq}</span></td>
         <td class="nm">${r.name}<span class="dsum">${cnt ? cnt + '일' : ''}</span></td>
         <td class="ag">${age === null ? '' : age}</td>${cells}<td class="su memo"></td></tr>`;
     }).join('');
