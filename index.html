@@ -575,6 +575,18 @@
   #printSheet td.num,#printSheet th.num{text-align:right;white-space:nowrap}
   #printSheet tr.paid td{background:#f4f4f4}
   #printSheet .ps-sum{font-size:12px;margin:6px 0 0}
+  /* 관원 명단 (A4 가로 · 6칸: 이름·출석번호·생년월일·현급·회비일·회비) */
+  #ppPaper table.psmem,#printSheet table.psmem{table-layout:fixed}
+  #ppPaper table.psmem th,#printSheet table.psmem th{white-space:nowrap}
+  #ppPaper table.psmem .nm,#printSheet table.psmem .nm{width:22%}
+  #ppPaper table.psmem .pin,#printSheet table.psmem .pin{width:11%}
+  #ppPaper table.psmem .bd,#printSheet table.psmem .bd{width:17%}
+  #ppPaper table.psmem .rk,#printSheet table.psmem .rk{width:18%}
+  #ppPaper table.psmem .fd,#printSheet table.psmem .fd{width:11%}
+  #ppPaper table.psmem .fee,#printSheet table.psmem .fee{width:21%}
+  #ppPaper table.psmem .c,#printSheet table.psmem .c{text-align:center;white-space:nowrap}
+  #ppPaper table.psmem td.nm,#printSheet table.psmem td.nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #ppPaper table.psmem td.rk,#printSheet table.psmem td.rk{white-space:nowrap}
   @media print{
     #printSheet .ps-page + .ps-page{page-break-before:always;break-before:page}
     #printSheet .ps-page{page-break-inside:avoid;break-inside:avoid}
@@ -1859,16 +1871,20 @@ function psHead(title, sub){
 }
 function buildPrintMembers(){
   const all = activeMembers();
-  const rows = all.map(m =>
-    `<tr><td>${m.name}${isPaused(m.name) ? ' (휴원)' : ''}</td>
-      <td>${rankOf(m.name)}</td>
+  const rows = all.map(m => {
+    const birth = (LS.getItem(keyBirth(m.name)) || '').slice(0,10);
+    return `<tr><td class="nm">${m.name}${isPaused(m.name) ? ' (휴원)' : ''}</td>
+      <td class="c">${pinOf(m.name) || '-'}</td>
+      <td class="c">${birth || '-'}</td>
+      <td class="rk">${rankOf(m.name)}</td>
       <td class="num">${feeDayOf(m.name) ? feeDayOf(m.name) + '일' : '-'}</td>
-      <td class="num">${monthAmtLabel(m.name, `${curY}-${pad(curM+1)}`)}</td></tr>`).join('');
+      <td class="num">${feeAmtLabel(m.name)}</td></tr>`;
+  }).join('');
   return psHead('원터치 원생 관리 · 관원 명단',
-      `${curY}년 ${curM+1}월 기준 · 총 ${all.length}명 · 인쇄 ${printDayLabel()}`) +
+      `총 ${all.length}명 · 인쇄 ${printDayLabel()}`) +
     `<h2>현재 관원 ${all.length}명</h2>
-     <table><thead><tr><th>이름</th><th>현급</th><th class="num">회비일</th><th class="num">회비</th></tr></thead>
-     <tbody>${rows || '<tr><td colspan="4">관원이 없습니다.</td></tr>'}</tbody></table>`;
+     <table class="psmem"><thead><tr><th class="nm">이름</th><th class="pin">출석번호</th><th class="bd">생년월일</th><th class="rk">현급</th><th class="fd num">회비일</th><th class="fee num">회비</th></tr></thead>
+     <tbody>${rows || '<tr><td colspan="6">관원이 없습니다.</td></tr>'}</tbody></table>`;
 }
 function buildPrintCal(){
   const days = lastDay(curY, curM);
@@ -1953,7 +1969,7 @@ function buildPrintAttMonth(){
     let cnt = 0;
     for(let d=1; d<=days; d++) if(attOf(m.name, `${mkey}-${pad(d)}`)) cnt++;
     return { name:m.name, cnt };
-  }).sort((a,b) => b.cnt - a.cnt || a.name.localeCompare(b.name,'ko'));
+  }).sort((a,b) => a.name.localeCompare(b.name,'ko'));
   const total = list.reduce((a,r)=>a+r.cnt, 0);
   const avg = days ? (total / days) : 0;
 
@@ -1980,7 +1996,7 @@ function closePrintPreview(){
 document.getElementById('ppClose').onclick = closePrintPreview;
 document.getElementById('ppPrint').onclick = () => {
   const tab = currentTab();
-  const isLandscape = (tab === 'att' && attView === 'simple');
+  const isLandscape = (tab === 'members' || tab === 'att' || tab === 'fee');
   let st = document.getElementById('printOrientStyle');
   if(!st){
     st = document.createElement('style');
@@ -2006,9 +2022,11 @@ function fitPages(box, avail){
   const W = 1123, H = 794;
   const k = Math.min(1, Math.max(0.2, avail / W));
   pages.forEach(p => {
+    /* .auto 쪽(관원 명단)은 높이를 내용만큼 늘려 가로 A4 폭 그대로 줄여 보여 줍니다 */
+    const autoH = p.classList.contains('auto');
     if(p._wrap){
       p._wrap.style.width = (W * k) + 'px';
-      p._wrap.style.height = (H * k) + 'px';
+      p._wrap.style.height = Math.ceil((autoH ? p.scrollHeight : H) * k) + 'px';
       p.style.transform = 'scale(' + k + ')';
       return;
     }
@@ -2021,7 +2039,7 @@ function fitPages(box, avail){
     p._wrap = wrap;
     p.style.width = W + 'px';
     p.style.minWidth = '0';
-    p.style.height = H + 'px';
+    p.style.height = autoH ? 'auto' : H + 'px';
     p.style.boxSizing = 'border-box';
     p.style.padding = '45px';
     p.style.margin = '0';
@@ -2030,6 +2048,7 @@ function fitPages(box, avail){
     p.classList.add('a4');
     p.style.transformOrigin = 'top left';
     p.style.transform = 'scale(' + k + ')';
+    if(autoH) wrap.style.height = Math.ceil(p.scrollHeight * k) + 'px';
   });
 }
 function fitAllPages(){
@@ -2040,7 +2059,8 @@ window.addEventListener('resize', () => { clearTimeout(window._fitT); window._fi
 document.getElementById('printBtn').onclick = () => {
   const tab = currentTab();
   if(!(PRINT_TABS.includes(tab) || tab === 'att')) return;
-  document.getElementById('ppPaper').innerHTML = buildPrintHTML(tab);
+  const html = buildPrintHTML(tab);
+  document.getElementById('ppPaper').innerHTML = (tab === 'members' || tab === 'fee' || (tab === 'att' && attView !== 'simple')) ? `<div class="ps-page auto">${html}</div>` : html;
   document.getElementById('ppOverlay').classList.add('on');
   document.getElementById('ppScroll').scrollTop = 0;
   fitAllPages();
