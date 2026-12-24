@@ -708,6 +708,25 @@
   #ppPaper table.psatt td.dy,#printSheet table.psatt td.dy,#simpleBox table.psatt td.dy{
     color:#c0392b;font-weight:700;
   }
+  /* 토요일(파랑)·일요일/공휴일(빨강) 칸 가운데 세로줄 — 배경 그래픽을 꺼도 border는 인쇄됨 */
+  #ppPaper table.psatt td.dy.sat,#printSheet table.psatt td.dy.sat,#simpleBox table.psatt td.dy.sat,
+  #ppPaper table.psatt td.dy.sun,#printSheet table.psatt td.dy.sun,#simpleBox table.psatt td.dy.sun{
+    position:relative;
+  }
+  #ppPaper table.psatt td.dy.sat::after,#printSheet table.psatt td.dy.sat::after,#simpleBox table.psatt td.dy.sat::after,
+  #ppPaper table.psatt td.dy.sun::after,#printSheet table.psatt td.dy.sun::after,#simpleBox table.psatt td.dy.sun::after{
+    content:'';position:absolute;top:-1px;bottom:-1px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:0;
+  }
+  #ppPaper table.psatt td.dy.sat::after,#printSheet table.psatt td.dy.sat::after,#simpleBox table.psatt td.dy.sat::after{
+    border-left:1.5px solid #1e5fa8;
+  }
+  #ppPaper table.psatt td.dy.sun::after,#printSheet table.psatt td.dy.sun::after,#simpleBox table.psatt td.dy.sun::after{
+    border-left:1.5px solid #c0392b;
+  }
+  #ppPaper table.psatt td.dy.sat .ck,#printSheet table.psatt td.dy.sat .ck,#simpleBox table.psatt td.dy.sat .ck,
+  #ppPaper table.psatt td.dy.sun .ck,#printSheet table.psatt td.dy.sun .ck,#simpleBox table.psatt td.dy.sun .ck{
+    position:relative;z-index:1;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 2px #fff;
+  }
   /* 학년(초1~고3·일반)이 바뀌는 줄에 진한 가로줄 */
   #ppPaper table.psatt tr.gsep td,#printSheet table.psatt tr.gsep td,#simpleBox table.psatt tr.gsep td{
     border-top:2.5px solid #000 !important;
@@ -3175,7 +3194,7 @@ function buildSimplePages(){
       const cells = Array.from({length:days}, (_,i) => {
         const has = attParts(r.name, `${mkey}-${pad(i+1)}`).length > 0;
         if(has) cnt++;
-        return `<td class="dy ${dcls(wds[i], i)}">${has ? '✓' : ''}</td>`;
+        return `<td class="dy ${dcls(wds[i], i)}">${has ? '<span class="ck">✓</span>' : ''}</td>`;
       }).join('');
       const age = ageOf(r.birth);
       return `<tr class="${sep ? 'gsep' : ''}"><td class="no">${labTop ? `<span class="glab gt">${labTop}</span>` : ''}${labBot ? `<span class="glab gb">${labBot}</span>` : ''}<span class="seq">${seq}</span></td>
