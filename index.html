@@ -1931,8 +1931,10 @@ function buildPrintFee(){
   const fmt = n => n.toLocaleString('ko-KR') + '원';
   const head = psHead('원터치 원생 관리 · 수납 현황',
       `${curY}년 ${curM+1}월 · 인쇄 ${printDayLabel()}`);
-  return head + buildPrintCal() +
-    `<p class="ps-sum">관원 ${list.length}명 · 납부 완료 ${paid.length}명 (${fmt(paidSum)}) · 미납 ${unpaid.length}명 (${fmt(unpaidSum)})</p>
+  return `<div class="ps-page auto">${head}${buildPrintCal()}
+     <p class="ps-sum">관원 ${list.length}명 · 납부 완료 ${paid.length}명 (${fmt(paidSum)}) · 미납 ${unpaid.length}명 (${fmt(unpaidSum)})</p>
+     </div>
+     <div class="ps-page auto" style="break-before:page;page-break-before:always">
      <h2>납부 완료 ${paid.length}명 · 합계 ${fmt(paidSum)}</h2>
      <table><thead><tr><th>이름</th><th class="num">납부일</th><th class="num">금액</th></tr></thead><tbody>
      ${paid.map(r => `<tr class="paid"><td>${r.name}</td><td class="num">${(r.on || `${mkey}-${pad(r.dueDay)}`).slice(5).replace('-','/')}</td><td class="num">${fmt(r.amt)}</td></tr>`).join('')
@@ -1942,7 +1944,8 @@ function buildPrintFee(){
      <table><thead><tr><th>이름</th><th class="num">회비일</th><th class="num">금액</th></tr></thead><tbody>
      ${unpaid.map(r => `<tr><td>${r.name}</td><td class="num">${mkey.slice(0,4)}/${pad(r.dueDay)}</td><td class="num">${fmt(r.amt)}</td></tr>`).join('')
        || '<tr><td colspan="3">이번 달 미납이 없습니다.</td></tr>'}
-     </tbody></table>`;
+     </tbody></table>
+     </div>`;
 }
 function buildPrintAttMonth(){
   const days = lastDay(attY, attM);
@@ -1979,12 +1982,7 @@ function buildPrintAttMonth(){
      <h2>${attY}년 ${attM+1}월 출석 달력</h2>
      <table class="pscal"><thead><tr>${wd.map((w,i)=>`<th class="${i===0?'sun':''}">${w}</th>`).join('')}</tr></thead>
      <tbody>${rows}</tbody></table>
-     <p class="ps-sum">날짜 칸의 숫자는 그날 출석한 인원입니다.</p>
-     <h2>관원별 출석 일수</h2>
-     <table><thead><tr><th>이름</th><th class="num">출석 일수</th></tr></thead><tbody>
-     ${list.map(r => `<tr><td>${r.name}</td><td class="num">${r.cnt}일</td></tr>`).join('')
-       || '<tr><td colspan="2">관원이 없습니다.</td></tr>'}
-     </tbody></table>`;
+     <p class="ps-sum">날짜 칸의 숫자는 그날 출석한 인원입니다.</p>`;
 }
 function buildPrintHTML(tab){
   if(tab === 'att') return attView === 'simple' ? buildSimplePages().join('') : buildPrintAttMonth();
@@ -2060,7 +2058,8 @@ document.getElementById('printBtn').onclick = () => {
   const tab = currentTab();
   if(!(PRINT_TABS.includes(tab) || tab === 'att')) return;
   const html = buildPrintHTML(tab);
-  document.getElementById('ppPaper').innerHTML = (tab === 'members' || tab === 'fee' || (tab === 'att' && attView !== 'simple')) ? `<div class="ps-page auto">${html}</div>` : html;
+  /* 수납(fee)은 buildPrintFee()가 1장(달력)·2장(납부 완료~) .ps-page를 직접 나눠 돌려줍니다 */
+  document.getElementById('ppPaper').innerHTML = (tab === 'members' || (tab === 'att' && attView !== 'simple')) ? `<div class="ps-page auto">${html}</div>` : html;
   document.getElementById('ppOverlay').classList.add('on');
   document.getElementById('ppScroll').scrollTop = 0;
   fitAllPages();
