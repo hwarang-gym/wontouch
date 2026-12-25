@@ -237,6 +237,7 @@
   input, textarea{-webkit-user-select:text;user-select:text}
   .splitrow{display:flex;gap:8px}
   .closebtn.half{flex:1;margin:0}
+  .closebtn.info{background:var(--accent);color:#fff;border-color:var(--accent)}
   .closebtn.leave{background:var(--seal);color:#fff;border-color:var(--seal)}
   .closebtn.pause{background:var(--paper);color:var(--ink-2);border-color:var(--line)}
   .mini.back{background:var(--done);border-color:var(--done);color:#fff}
@@ -1026,7 +1027,7 @@
       </div>
       <div class="parts" id="parts"></div>
       <input class="search" id="attSearch" type="search" placeholder="이름 검색해서 출석 체크" autocomplete="off">
-      <p class="hint" style="margin:0 0 8px"><span class="h-em">1부~6부</span>를 먼저 누르고 이름을 누르면 그 부로 출석 체크가 됩니다.<br><span class="h-em">1부~6부</span> 버튼을 <span class="h-blue">길게 누르면(5초)</span> 수업 시작 시간을 설정할 수 있습니다.<br>이름을 두 번 누르면 출석이 취소가 됩니다.<span class="staff-hide"><br>이름을 <span class="h-blue">길게 누르면</span> <span class="h-em red">퇴관·휴원</span>을 고를 수 있습니다.<br>휴원 학생 복귀는 <span class="h-em green">관원</span> 탭에서 할 수 있습니다.</span></p>
+      <p class="hint" style="margin:0 0 8px"><span class="h-em">1부~6부</span>를 먼저 누르고 이름을 누르면 그 부로 출석 체크가 됩니다.<br><span class="h-em">1부~6부</span> 버튼을 <span class="h-blue">길게 누르면(5초)</span> 수업 시작 시간을 설정할 수 있습니다.<br>이름을 두 번 누르면 출석이 취소가 됩니다.<span class="staff-hide"><br>이름을 <span class="h-blue">길게 누르면</span> <span class="h-em red">정보·퇴관·휴원</span>을 고를 수 있습니다.<br>휴원 학생 복귀는 <span class="h-em green">관원</span> 탭에서 할 수 있습니다.</span></p>
       <div class="gtabs" id="gradeTabs"></div>
       <div class="roster" id="roster"></div>
     </div>
@@ -2883,11 +2884,18 @@ function openHoldSheet(name){
        ${paused
          ? `<button class="closebtn" id="holdBack" style="background:var(--done);color:#fff;border-color:var(--done)">복귀</button>`
          : `<div class="splitrow">
+              <button class="closebtn half info" id="holdInfo">정보</button>
               <button class="closebtn half leave" id="holdLeave">퇴관</button>
               <button class="closebtn half pause" id="holdPause">휴원</button>
             </div>`}
      </div>`;
   attachX('holdSheet', closeHoldSheet);
+  const inf = document.getElementById('holdInfo');
+  if(inf) inf.onclick = () => {
+    const n = holdName;
+    closeHoldSheet();
+    openEditSheet(n);
+  };
   const lv = document.getElementById('holdLeave');
   if(lv) lv.onclick = () => {
     LS.setItem(keyLeft(holdName), ymd(new Date()));
