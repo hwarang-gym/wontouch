@@ -1762,9 +1762,9 @@ function weekdaysBetween(fromYmd, toYmd){
   const end = new Date(toYmd + 'T00:00:00');
   let cnt = 0;
   while(cur < end){
-    cur.setDate(cur.getDate() + 1);
     const wd = cur.getDay();
     if(wd !== 0 && wd !== 6) cnt++;
+    cur.setDate(cur.getDate() + 1);
   }
   return cnt;
 }
@@ -1772,7 +1772,10 @@ function calcShiftDays(fromYmd, toYmd){
   const eff = effectivePauseStart(fromYmd);
   const wDays = weekdaysBetween(eff, toYmd);
   if(wDays <= 0) return 0;
-  return Math.floor(wDays / 5) * 7 + (wDays % 5);
+  if(wDays <= 4) return wDays;
+  const s = new Date(eff + 'T00:00:00');
+  const e = new Date(toYmd + 'T00:00:00');
+  return Math.round((e - s) / 86400000);
 }
 function addCalendarDays(year, month1, day, n){
   const clamped = Math.min(day, lastDay(year, month1 - 1));
@@ -1788,7 +1791,7 @@ function dueDayInMonth(name, y, m0){
   if(fs && mk < fs) return null;
   return Math.min(fd, lastDay(y, m0));
 }
-/* 휴원을 풀면 쉰 기간만큼 회비일이 뒤로 밀립니다 (4일 이하=평일수, 5평일/1주 이상=7일 단위, 달이 넘어가도 이어짐) */
+/* 휴원을 풀면 쉰 기간만큼 회비일이 뒤로 밀립니다 (시작일 포함·복귀일 제외, 평일 4일 이하=평일수, 5일 이상=주말 포함 달력일수, 달이 넘어가도 이어짐) */
 function resumeMember(name){
   const pd = LS.getItem(keyPause(name));
   if(pd){
